@@ -14,7 +14,7 @@ import {resolve} from "path";
 
 // https://vitejs.dev/config/
 export default defineConfig({
-    base: '/lowflow-design',
+    base: '/lowflow/',
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./src', import.meta.url))
@@ -42,8 +42,7 @@ export default defineConfig({
         viteMockServe({
             mockPath: './src/mock',
             localEnabled: true,
-            prodEnabled: true,
-            injectCode: ` import { setupProdMockServer } from './mockProdServer'; setupProdMockServer(); `,
+            prodEnabled: false,
         }),
         Components({
             extensions: ['vue', 'tsx', 'md'],
