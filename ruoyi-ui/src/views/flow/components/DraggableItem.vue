@@ -63,29 +63,6 @@ function renderChildren(h, element, index, parent) {
 
 // Custom tags that don't use the standard render
 const customTagRenderers = {
-  'flow-user-select': (h, element) => (
-    <el-select value={element.defaultValue || ''} placeholder="请选择用户" style={{ width: '100%' }} disabled={element.disabled}>
-      <el-option label="用户示例" value={1} />
-    </el-select>
-  ),
-  'flow-org-select': (h, element) => (
-    <el-select value={element.defaultValue || ''} placeholder="请选择组织" style={{ width: '100%' }} disabled={element.disabled}>
-      <el-option label="组织示例" value={1} />
-    </el-select>
-  ),
-  'flow-role-select': (h, element) => (
-    <el-select value={element.defaultValue || ''} placeholder="请选择角色" style={{ width: '100%' }} disabled={element.disabled}>
-      <el-option label="角色示例" value={1} />
-    </el-select>
-  ),
-  'flow-detail-table': () => <div style={{padding: '10px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: '4px', textAlign: 'center', color: '#999'}}>明细表区域</div>,
-  'flow-formula': (h, element) => <el-input value={element.defaultValue} placeholder="计算公式" disabled />,
-  'flow-serial-number': (h, element) => <el-input value={element.defaultValue} placeholder="自动生成流水号" disabled />,
-  'flow-related-approval': () => <div style={{padding: '10px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: '4px', textAlign: 'center', color: '#999'}}>关联审批单</div>,
-  'flow-signature': () => <div style={{padding: '20px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: '4px', textAlign: 'center', color: '#999'}}>手写签名区域</div>,
-  'flow-iframe': () => <div style={{padding: '10px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: '4px', textAlign: 'center', color: '#999'}}>网页iframe区域</div>,
-  'flow-related-form': () => <div style={{padding: '10px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: '4px', textAlign: 'center', color: '#999'}}>关联表单</div>,
-  'flow-custom-form': () => <div style={{padding: '10px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: '4px', textAlign: 'center', color: '#999'}}>自定义表单</div>,
   'el-divider': () => <el-divider />
 }
 

@@ -198,27 +198,16 @@ const basicFieldTemplates = [
   { label: '时间选择', tag: 'el-time-picker', icon: 'el-icon-time', layout: 'colFormItem', tagIcon: 'time' },
   { label: '时间范围', tag: 'el-time-picker', icon: 'el-icon-time', layout: 'colFormItem', tagIcon: 'time-range', isRange: true },
   { label: '评分', tag: 'el-rate', icon: 'el-icon-star-off', layout: 'colFormItem', tagIcon: 'rate' },
-  { label: '滑块', tag: 'el-slider', icon: 'el-icon-minus', layout: 'colFormItem', tagIcon: 'slider' },
-  { label: '用户选择', tag: 'flow-user-select', icon: 'el-icon-user', layout: 'colFormItem', tagIcon: 'people' },
-  { label: '组织选择', tag: 'flow-org-select', icon: 'el-icon-office-building', layout: 'colFormItem', tagIcon: 'tree' },
-  { label: '角色选择', tag: 'flow-role-select', icon: 'el-icon-s-custom', layout: 'colFormItem', tagIcon: 'peoples' }
+  { label: '滑块', tag: 'el-slider', icon: 'el-icon-minus', layout: 'colFormItem', tagIcon: 'slider' }
 ]
 
 const advancedFieldTemplates = [
-  { label: '明细表', tag: 'flow-detail-table', icon: 'el-icon-s-data', layout: 'rowFormItem', tagIcon: 'table' },
-  { label: '计算公式', tag: 'flow-formula', icon: 'el-icon-s-grid', layout: 'colFormItem', tagIcon: 'formula' },
-  { label: '流水号', tag: 'flow-serial-number', icon: 'el-icon-tickets', layout: 'colFormItem', tagIcon: 'serial' },
-  { label: '关联审批单', tag: 'flow-related-approval', icon: 'el-icon-link', layout: 'colFormItem', tagIcon: 'link' },
-  { label: '手写签名', tag: 'flow-signature', icon: 'el-icon-edit', layout: 'colFormItem', tagIcon: 'sign' },
   { label: '附件上传', tag: 'el-upload', icon: 'el-icon-upload2', layout: 'colFormItem', tagIcon: 'upload' },
   { label: '图片上传', tag: 'el-upload', icon: 'el-icon-picture', layout: 'colFormItem', tagIcon: 'image', listType: 'picture-card' },
-  { label: '网页iframe', tag: 'flow-iframe', icon: 'el-icon-monitor', layout: 'colFormItem', tagIcon: 'iframe' },
   { label: '分割线', tag: 'el-divider', icon: 'el-icon-minus', layout: 'colFormItem', tagIcon: 'divider' },
-  { label: '关联表单', tag: 'flow-related-form', icon: 'el-icon-document-copy', layout: 'colFormItem', tagIcon: 'form' },
   { label: '折叠面板', tag: 'el-collapse', icon: 'el-icon-arrow-right', layout: 'rowFormItem', tagIcon: 'collapse' },
   { label: '分栏布局', tag: 'el-row', icon: 'el-icon-s-operation', layout: 'rowFormItem', tagIcon: 'column' },
-  { label: '卡片', tag: 'el-card', icon: 'el-icon-postcard', layout: 'rowFormItem', tagIcon: 'card' },
-  { label: '自定义表单', tag: 'flow-custom-form', icon: 'el-icon-setting', layout: 'colFormItem', tagIcon: 'custom' }
+  { label: '卡片', tag: 'el-card', icon: 'el-icon-postcard', layout: 'rowFormItem', tagIcon: 'card' }
 ]
 
 function createDefaultProps(template) {
@@ -410,8 +399,6 @@ export default {
     },
     isNoDefaultValue(tag) {
       return ['el-checkbox-group', 'el-upload', 'el-date-picker', 'el-time-picker',
-        'flow-detail-table', 'flow-formula', 'flow-serial-number', 'flow-related-approval',
-        'flow-signature', 'flow-iframe', 'flow-related-form', 'flow-custom-form',
         'el-divider', 'el-collapse', 'el-card', 'el-row'].includes(tag)
     }
   }
