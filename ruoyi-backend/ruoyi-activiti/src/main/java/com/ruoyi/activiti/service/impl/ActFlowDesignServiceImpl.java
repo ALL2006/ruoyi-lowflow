@@ -5,7 +5,7 @@ import com.lowflow.pojo.ProcessModel;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActFlowDesignService;
-import com.ruoyi.common.utils.ShiroUtils;
+import com.ruoyi.common.utils.SecurityUtils;
 import org.activiti.bpmn.model.BpmnModel;
 import org.activiti.engine.RepositoryService;
 import org.activiti.engine.repository.Deployment;
@@ -44,7 +44,7 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
 
     @Override
     public int insertActFlowDesign(ActFlowDesign actFlowDesign) {
-        actFlowDesign.setCreateBy(ShiroUtils.getLoginName());
+        actFlowDesign.setCreateBy(SecurityUtils.getUsername());
         actFlowDesign.setCreateTime(new Date());
         if (actFlowDesign.getEnable() == null) {
             actFlowDesign.setEnable(1);
@@ -60,7 +60,7 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
 
     @Override
     public int updateActFlowDesign(ActFlowDesign actFlowDesign) {
-        actFlowDesign.setUpdateBy(ShiroUtils.getLoginName());
+        actFlowDesign.setUpdateBy(SecurityUtils.getUsername());
         actFlowDesign.setUpdateTime(new Date());
         return actFlowDesignMapper.updateActFlowDesign(actFlowDesign);
     }
