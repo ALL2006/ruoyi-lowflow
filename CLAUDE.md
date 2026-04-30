@@ -35,24 +35,64 @@
 - 设计器通过 postMessage 返回设计数据
 - 修改设计器后需重新 build 并复制产物到 ruoyi-ui
 
-## 开发环境启动
+## 本地基础服务（启动项目前必须先启动）
 
-### 后端（端口8080）
+### Redis
+- **位置**: `D:\Redis-x64-3.0.504\`
+- **启动**: `cd /d/Redis-x64-3.0.504 && redis-server.exe redis.windows.conf`
+- **端口**: 6379（无密码）
+
+### MySQL
+- **位置**: 通过 phpStudy 管理，`D:\mysql\phpstudy_pro\`
+- **版本**: MySQL 5.7.26（路径: `D:\mysql\phpstudy_pro\Extensions\MySQL5.7.26\`）
+- **启动**: 打开 phpStudy → 启动 MySQL
+- **端口**: 3306
+- **数据库名/账号/密码**: 见 `ruoyi-backend/src/main/resources/application-druid.yml`
+
+### 注意事项
+- Redis 和 MySQL 都必须先启动，否则后端启动会报连接失败
+- phpStudy 同时管理 Nginx/Apache + MySQL + Redis，推荐一键启动
+
+## 启动清单（每次新会话必须按顺序执行）
+
+> ⚠️ 不按这个流程来会出现端口冲突、LinkageError、旧代码不更新等问题。
+
+### 第1步：检查并清理残留进程
 ```bash
-cd ruoyi-backend
-# 1. 导入 sql/ 下的SQL到MySQL
-# 2. 修改 application-druid.yml（数据库连接）
-# 3. 修改 application.yml（Redis连接）
-# 4. 运行 RuoYiApplication.main()
+netstat -ano | grep ":8080 " | grep LISTENING
+# 如果有结果，taskkill //PID <pid> //F 杀掉所有
 ```
 
-### 前端（端口80）
+### 第2步：确认 Redis 在跑
 ```bash
-cd ruoyi-ui
-npm install
+tasklist | grep redis-server
+# 没有就启动：/d/Redis-x64-3.0.504/redis-server.exe /d/Redis-x64-3.0.504/redis.windows.conf
+```
+
+### 第3步：后端 — 先构建再启动（不要跳过构建！）
+```bash
+cd E:/newProject/ruoyi-lowflow/ruoyi-backend
+mvn clean package -pl ruoyi-admin -am -DskipTests -q
+"C:/Program Files/Java/jdk-17/bin/java.exe" -jar ruoyi-admin/target/ruoyi-admin.jar --spring.devtools.restart.enabled=false
+```
+- 禁用 devtools 热重载（`--spring.devtools.restart.enabled=false`），避免 LinkageError
+
+### 第4步：前端
+```bash
+cd E:/newProject/ruoyi-lowflow/ruoyi-ui
 npm run dev
 # API代理: /dev-api → http://localhost:8080
+# Sass 弃用警告可忽略，不影响功能
 ```
+
+### 第5步：访问
+- 前端: http://localhost（admin / admin123）
+- 后端: http://localhost:8080
+
+### 绝对不要做的事
+- ❌ 不要同时启动两个后端进程（会端口冲突 + LinkageError）
+- ❌ 不要改了 Java 代码不 `mvn clean package` 就直接启动旧 jar
+- ❌ 不要杀进程时只杀一个，漏掉另一个还在跑
 
 ### 流程设计器（独立开发时）
 ```bash

@@ -58,7 +58,9 @@ public class FlowDesignController extends BaseController {
             actFlowDesignService.deployFlowDesign(id);
             return AjaxResult.success("部署成功");
         } catch (Exception e) {
-            return AjaxResult.error("部署失败: " + e.getMessage());
+            Throwable root = e;
+            while (root.getCause() != null) root = root.getCause();
+            return AjaxResult.error("部署失败: " + root.getClass().getName() + ": " + root.getMessage());
         }
     }
 

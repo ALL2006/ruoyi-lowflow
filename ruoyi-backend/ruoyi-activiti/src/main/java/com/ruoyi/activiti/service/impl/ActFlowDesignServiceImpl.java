@@ -89,14 +89,29 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
                 processModel.setName(design.getName());
             }
             log.info("开始转换BPMN，流程编码: {}, 流程名称: {}", processModel.getCode(), processModel.getName());
-            BpmnModel bpmnModel = processModel.toBpmnModel();
-            byte[] xmlBytes = new BpmnXMLConverter().convertToXML(bpmnModel);
+            BpmnModel bpmnModel;
+            try {
+                bpmnModel = processModel.toBpmnModel();
+                log.info("toBpmnModel完成，进程数: {}", bpmnModel.getProcesses().size());
+            } catch (Exception ex) {
+                throw new RuntimeException("toBpmnModel失败: " + ex.getMessage(), ex);
+            }
+            byte[] xmlBytes;
+            try {
+                xmlBytes = new BpmnXMLConverter().convertToXML(bpmnModel);
+            } catch (Exception ex) {
+                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                log.error("convertToXML失败", ex);
+                throw new RuntimeException("convertToXML失败: " + cause.getClass().getName() + ": " + cause.getMessage(), ex);
+            }
             String xmlString = new String(xmlBytes, "UTF-8");
             Deployment deployment = repositoryService.createDeployment()
                     .name(design.getName())
                     .addString(design.getCode() + ".bpmn20.xml", xmlString)
                     .deploy();
             log.info("流程设计[{}]部署成功，部署ID: {}", design.getName(), deployment.getId());
+        } catch (RuntimeException e) {
+            throw e;
         } catch (Exception e) {
             log.error("流程设计部署失败", e);
             throw new RuntimeException("流程设计部署失败: " + e.getMessage());
