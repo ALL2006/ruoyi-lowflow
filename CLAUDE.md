@@ -223,3 +223,9 @@ E:\newProject\
 | 2026-04-30 | 完成四Tab开发：①基础设置②表单设计③流程设计④高级设置，新增7个Vue组件+SQL迁移+后端字段扩展 | Claude |
 | 2026-04-30 | 修复表单设计器3个阻断级bug：render.js vModel始终绑定+过滤内部属性、属性面板defaultValue类型适配、路由重复(Design/Task) | Claude |
 | 2026-04-30 | 完成项目深度分析：构建企业级文档体系（12份docs），归档5份历史文档，更新README/CLAUDE.md文档导航 | Claude |
+| 2026-05-01 | 任务1：审批意见功能 — TaskApprovalDTO + /task/approve接口 + 前端通过/驳回按钮+意见输入 | Claude |
+| 2026-05-01 | 任务2：退回功能 — TaskRejectDTO + /task/reject接口 + ManagementService内部Command实现活动跳转（退回上一步/退回发起人） | Claude |
+| 2026-05-01 | 任务3：站内信通知 — sys_notification表 + NotificationController + 流程发起/审批/抄送自动通知 + Navbar铃铛组件 | Claude |
+| 2026-05-01 | 任务4：转办功能 — TaskTransferDTO + /task/transfer接口 + 前端用户选择器+转办弹窗 | Claude |
+| 2026-05-01 | 任务5：流程监控看板 — DashboardController(stats/ranking/trend) + echarts趋势图 + 统计卡片 + 待办排行榜 | Claude |
+| 2026-05-01 | 任务6：表单字段清理 — 移除11个空壳字段（用户选择/组织选择/角色选择/明细表等），保留17个已实现字段 | Claude |
