@@ -1,22 +1,29 @@
 import http from '@/api/index'
 
 export interface Role {
-  id: string
+  id: string | number
   name: string
 }
 
 /**
- * 获取角色信息
- * @param id
+ * 查询角色列表 - 适配若依 /system/role/list
  */
-export const getById = (id: string) => {
-  return http.get<Role>(`/role/info`, { id: id })
+export const getList = (roleIds?: string[]) => {
+  return http.get<any>('/system/role/list', { pageNum: 1, pageSize: 9999 }).then((res: any) => {
+    const rows = res.rows || res.data || []
+    return rows.map((r: any) => ({
+      id: r.roleId,
+      name: r.roleName
+    }))
+  })
 }
 
 /**
- * 查询角色列表
+ * 获取角色信息 - 通过角色ID
  */
-export const getList = (roleIds?: string[]) => {
-  const params = roleIds ? { roleIds: roleIds } : {}
-  return http.post<Role[]>('/role/list', params)
+export const getById = (id: string) => {
+  return http.get<any>('/system/role/list', { pageNum: 1, pageSize: 9999 }).then((res: any) => {
+    const rows = res.rows || res.data || []
+    return rows.find((r: any) => String(r.roleId) === String(id))
+  })
 }

@@ -37,12 +37,23 @@ public class FlowDesignController extends BaseController {
         if (actFlowDesign.getId() != null) {
             return toAjax(actFlowDesignService.updateActFlowDesign(actFlowDesign));
         }
-        return toAjax(actFlowDesignService.insertActFlowDesign(actFlowDesign));
+        int rows = actFlowDesignService.insertActFlowDesign(actFlowDesign);
+        if (rows > 0) {
+            return AjaxResult.success("保存成功", actFlowDesign.getId());
+        }
+        return AjaxResult.error("保存失败");
     }
 
     @Log(title = "部署流程设计", businessType = BusinessType.INSERT)
     @PostMapping("/deploy")
     public AjaxResult deploy(@RequestParam("id") Long id) {
+        ActFlowDesign design = actFlowDesignService.selectActFlowDesignById(id);
+        if (design == null) {
+            return AjaxResult.error("流程设计不存在");
+        }
+        if (design.getProcessJson() == null || design.getProcessJson().trim().isEmpty()) {
+            return AjaxResult.error("请先在流程设计中设计流程后再发布");
+        }
         try {
             actFlowDesignService.deployFlowDesign(id);
             return AjaxResult.success("部署成功");

@@ -43,7 +43,9 @@ window.addEventListener('message', (event: MessageEvent) => {
 })
 
 function sendToParent(type: string, data: any) {
-  window.parent.postMessage({ type, data }, '*')
+  // Vue 3 Proxy 对象无法被 structured clone 序列化，必须先转成纯对象
+  const plain = JSON.parse(JSON.stringify(data ?? {}))
+  window.parent.postMessage({ type, data: plain }, '*')
 }
 
 function handleSave() {

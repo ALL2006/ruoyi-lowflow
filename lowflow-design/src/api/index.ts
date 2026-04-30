@@ -7,6 +7,14 @@ import axios, {
 } from 'axios'
 import { ElNotification } from 'element-plus'
 
+/**
+ * 从 Cookie 获取若依认证 Token（iframe 与父页面同源可共享 Cookie）
+ */
+function getRuoYiToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)Admin-Token=([^;]*)/)
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
 export interface Result {
   code: number
   success: boolean
@@ -36,6 +44,10 @@ class RequestHttp {
     this.service = axios.create(config)
     this.service.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
+        const token = getRuoYiToken()
+        if (token) {
+          config.headers['Authorization'] = 'Bearer ' + token
+        }
         return config
       },
       (error: AxiosError) => {

@@ -29,3 +29,19 @@ Thumbs.db
 # Env
 .env
 .env.local
+
+# Build artifacts (generated, rebuild with pnpm build)
+ruoyi-ui/public/lowflow/assets/
+ruoyi-ui/public/lowflow/*.js
+ruoyi-ui/public/lowflow/*.css
+ruoyi-ui/public/lowflow/*.html
+ruoyi-ui/public/lowflow/favicon.ico
+!ruoyi-ui/public/lowflow/.gitkeep
+
+# Runtime / debug residuals
+tech-insights/
+.playwright-mcp/
+
+# Backend build
+ruoyi-backend/**/target/
+*.jar

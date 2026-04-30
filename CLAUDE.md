@@ -90,13 +90,41 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 
 ## 文档导航
 
+### 开发文档（根目录，日常开发用）
+
 | 文档 | 用途 | 何时阅读 |
 |------|------|---------|
 | `CLAUDE.md`（本文档） | 项目全貌、进度、架构 | 每次进来必读 |
 | `CODEMAP_BACKEND.md` | 后端Controller/Service/Mapper/数据库表定位 | 需要改后端时读 |
 | `CODEMAP_FRONTEND.md` | 前端视图/API/组件/路由定位 | 需要改前端时读 |
 | `CODEMAP_DESIGNER.md` | 设计器节点体系/嵌入模式/转换器逻辑 | 需要改设计器或转换器时读 |
-| `NEXT_AI_PROMPT.md` | 原始需求文档（①②④已实现，可作为功能对照参考） | 需要对照原始需求时读 |
+
+### 项目文档（docs/，深度分析和交付用）
+
+| 文档 | 用途 |
+|------|------|
+| `docs/01-architecture.md` | 架构设计（分层架构、Vue2/3混合、通信协议） |
+| `docs/02-data-flow.md` | 数据流转（保存/部署/审批全链路） |
+| `docs/03-module-flow-designer.md` | 流程设计器模块详解 |
+| `docs/04-module-form-designer.md` | 表单设计器模块详解 |
+| `docs/05-module-workflow.md` | 工作流引擎模块详解 |
+| `docs/06-deployment.md` | 部署指南（环境/配置/生产建议） |
+| `docs/07-bug-fix-record.md` | Bug修复记录（11项，含验证结果） |
+| `docs/08-tech-debt.md` | 技术债与风险评估（P0-P3共26项） |
+| `docs/09-security-audit.md` | 安全审计报告（OWASP Top 10对照） |
+| `docs/10-feature-matrix.md` | 功能完整度矩阵 |
+| `docs/11-delivery-assessment.md` | 交付评估报告 |
+| `docs/12-next-steps.md` | 优化路线图（4个Phase） |
+
+### 归档文档（docs/archive/，历史参考）
+
+| 文档 | 说明 |
+|------|------|
+| `docs/archive/NEXT_AI_PROMPT.md` | 原始开发需求（四Tab设计需求） |
+| `docs/archive/PROMPT_FLOW_DESIGN.md` | 流程设计完善提示词 |
+| `docs/archive/PROMPT_FLOW_DESIGN_FIX.md` | Bug修复提示词 |
+| `docs/archive/PROMPT_PROJECT_SUMMARY.md` | 项目分析提示词 |
+| `docs/archive/PROJECT_SUMMARY.md` | 初始分析报告 |
 
 ## 关键文件索引
 
@@ -154,3 +182,4 @@ E:\newProject\
 | 2026-04-30 | 新增CODEMAP_BACKEND/FRONTEND/DESIGNER三份代码导航文档 | Claude |
 | 2026-04-30 | 完成四Tab开发：①基础设置②表单设计③流程设计④高级设置，新增7个Vue组件+SQL迁移+后端字段扩展 | Claude |
 | 2026-04-30 | 修复表单设计器3个阻断级bug：render.js vModel始终绑定+过滤内部属性、属性面板defaultValue类型适配、路由重复(Design/Task) | Claude |
+| 2026-04-30 | 完成项目深度分析：构建企业级文档体系（12份docs），归档5份历史文档，更新README/CLAUDE.md文档导航 | Claude |
