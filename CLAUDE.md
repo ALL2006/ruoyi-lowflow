@@ -153,3 +153,4 @@ E:\newProject\
 | 2026-04-30 | 初始创建，梳理项目结构，确认③流程设计已完成 | Claude |
 | 2026-04-30 | 新增CODEMAP_BACKEND/FRONTEND/DESIGNER三份代码导航文档 | Claude |
 | 2026-04-30 | 完成四Tab开发：①基础设置②表单设计③流程设计④高级设置，新增7个Vue组件+SQL迁移+后端字段扩展 | Claude |
+| 2026-04-30 | 修复表单设计器3个阻断级bug：render.js vModel始终绑定+过滤内部属性、属性面板defaultValue类型适配、路由重复(Design/Task) | Claude |

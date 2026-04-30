@@ -17,6 +17,14 @@ const isAttr = makeMap(
   + 'target,title,type,usemap,value,width,wrap'
 )
 
+// 表单设计器内部属性，不应传递给实际组件
+const internalKeys = makeMap(
+  'tag,tagIcon,layout,span,labelWidth,label,required,defaultValue,'
+  + 'regList,changeTag,formId,renderKey,options,componentName,'
+  + 'children,gutter,optionType,border,showTip,fileSize,sizeUnit,'
+  + 'buttonText,document'
+)
+
 function vModel(self, dataObject, defaultValue) {
   dataObject.props.value = defaultValue === undefined ? '' : defaultValue
 
@@ -112,7 +120,9 @@ export default {
       const val = confClone[key]
       if (key === 'vModel') {
         vModel(this, dataObject, confClone.defaultValue)
-      } else if (dataObject[key]) {
+      } else if (internalKeys(key)) {
+        // 跳过表单设计器内部属性
+      } else if (dataObject[key] != null) {
         dataObject[key] = val
       } else if (!isAttr(key)) {
         dataObject.props[key] = val
@@ -120,6 +130,10 @@ export default {
         dataObject.attrs[key] = val
       }
     })
+
+    // 始终应用vModel绑定，确保组件有value属性
+    vModel(this, dataObject, this.conf.defaultValue)
+
     return h(this.conf.tag, dataObject, children)
   },
   props: ['conf']

@@ -109,9 +109,21 @@
               <el-form-item label="占位提示">
                 <el-input v-model="activeData.placeholder" placeholder="占位提示" @input="onPropChange" />
               </el-form-item>
-              <el-form-item label="默认值">
-                <el-input v-model="activeData.defaultValue" placeholder="默认值" @input="onPropChange" />
-              </el-form-item>
+              <template v-if="activeData.tag === 'el-switch'">
+                <el-form-item label="默认值">
+                  <el-switch v-model="activeData.defaultValue" @change="onPropChange" />
+                </el-form-item>
+              </template>
+              <template v-else-if="activeData.tag === 'el-input-number' || activeData.tag === 'el-rate' || activeData.tag === 'el-slider'">
+                <el-form-item label="默认值">
+                  <el-input-number v-model="activeData.defaultValue" @change="onPropChange" />
+                </el-form-item>
+              </template>
+              <template v-else-if="!isNoDefaultValue(activeData.tag)">
+                <el-form-item label="默认值">
+                  <el-input v-model="activeData.defaultValue" placeholder="默认值" @input="onPropChange" />
+                </el-form-item>
+              </template>
               <el-form-item label="必填">
                 <el-switch v-model="activeData.required" @change="onPropChange" />
               </el-form-item>
@@ -395,6 +407,12 @@ export default {
         drawingList: this.drawingList,
         formConf: this.formConf
       })
+    },
+    isNoDefaultValue(tag) {
+      return ['el-checkbox-group', 'el-upload', 'el-date-picker', 'el-time-picker',
+        'flow-detail-table', 'flow-formula', 'flow-serial-number', 'flow-related-approval',
+        'flow-signature', 'flow-iframe', 'flow-related-form', 'flow-custom-form',
+        'el-divider', 'el-collapse', 'el-card', 'el-row'].includes(tag)
     }
   }
 }

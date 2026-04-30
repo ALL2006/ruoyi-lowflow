@@ -147,7 +147,7 @@ exportLeave(query)       // GET  /workflow/leave/export
 - `flow-detail-table` → 占位div
 - `flow-formula/flow-serial-number` → el-input(readonly)
 - `flow-signature/flow-iframe/flow-related-*` → 占位div
-- 标准Element UI标签使用 `@/utils/generator/render.js` 渲染
+- 标准Element UI标签使用 `@/utils/generator/render.js` 渲染（vModel始终绑定value，internalKeys过滤内部属性）
 
 **数据格式**: formJson = `{ drawingList: [], formConf: {} }`
 
