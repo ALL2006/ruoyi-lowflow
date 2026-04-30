@@ -79,16 +79,36 @@
 
       <div slot="footer" class="dialog-footer">
         <el-button type="primary" @click="submitForm('approve')">通 过</el-button>
-        <el-button type="danger" @click="submitForm('reject')">驳 回</el-button>
+        <el-button type="warning" @click="openRejectDialog">退 回</el-button>
         <el-button @click="cancel">取 消</el-button>
       </div>
+    </el-dialog>
+
+    <!-- 退回对话框 -->
+    <el-dialog title="退回任务" :visible.sync="rejectOpen" width="500px" append-to-body>
+      <el-form label-width="100px">
+        <el-form-item label="退回目标">
+          <el-radio-group v-model="rejectTarget">
+            <el-radio label="previous">退回到上一步</el-radio>
+            <el-radio label="start">退回到发起人</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="退回理由">
+          <el-input type="textarea" v-model="rejectComment" placeholder="请输入退回理由" :rows="3" maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="danger" @click="submitReject">确认退回</el-button>
+        <el-button @click="rejectOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
     </el-dialog>
   </div>
 </template>
 
 <script>
 
-  import {listTask, formDataShow, formDataSave, approveTask, getStartFormData} from "@/api/activiti/task";
+  import {listTask, formDataShow, formDataSave, approveTask, rejectTask, getStartFormData} from "@/api/activiti/task";
   import leaveHistoryForm from "@/views/workflow/leave/leaveHistoryForm";
   import FormRenderer from '@/components/FormRenderer'
 
@@ -121,7 +141,11 @@
         // 动态表单相关
         showDynamicForm: false,
         dynamicFormJson: '',
-        dynamicFormData: {}
+        dynamicFormData: {},
+        // 退回相关
+        rejectOpen: false,
+        rejectComment: '',
+        rejectTarget: 'previous'
       };
     },
     created() {
@@ -233,6 +257,26 @@
           formData: this.form.formData
         }).then(response => {
           this.msgSuccess(action === 'approve' ? '审批通过' : '已驳回');
+          this.open = false;
+          this.getList();
+        });
+      },
+
+      /** 打开退回对话框 */
+      openRejectDialog() {
+        this.rejectComment = '';
+        this.rejectTarget = 'previous';
+        this.rejectOpen = true;
+      },
+
+      /** 提交退回 */
+      submitReject() {
+        rejectTask(this.id, {
+          comment: this.rejectComment,
+          target: this.rejectTarget
+        }).then(response => {
+          this.msgSuccess("退回成功");
+          this.rejectOpen = false;
           this.open = false;
           this.getList();
         });

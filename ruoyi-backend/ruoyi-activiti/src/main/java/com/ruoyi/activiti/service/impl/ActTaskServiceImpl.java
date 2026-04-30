@@ -6,19 +6,33 @@ import com.ruoyi.activiti.domain.ActWorkflowFormData;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
+import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
+import org.activiti.bpmn.model.BpmnModel;
+import org.activiti.bpmn.model.FlowElement;
+import org.activiti.bpmn.model.FlowNode;
 import org.activiti.bpmn.model.FormProperty;
+import org.activiti.bpmn.model.Process;
+import org.activiti.bpmn.model.SequenceFlow;
+import org.activiti.bpmn.model.StartEvent;
 import org.activiti.bpmn.model.UserTask;
 import org.activiti.engine.RepositoryService;
 import org.activiti.engine.RuntimeService;
+import org.activiti.engine.HistoryService;
+import org.activiti.engine.ManagementService;
 import org.activiti.engine.TaskService;
 import org.activiti.engine.impl.identity.Authentication;
 import org.activiti.engine.runtime.ProcessInstance;
+import org.activiti.engine.history.HistoricActivityInstance;
+import org.activiti.engine.impl.interceptor.Command;
+import org.activiti.engine.impl.interceptor.CommandContext;
+import org.activiti.engine.impl.persistence.entity.ExecutionEntity;
+import org.activiti.engine.impl.persistence.entity.TaskEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +52,12 @@ public class ActTaskServiceImpl implements IActTaskService {
 
     @Autowired
     private RuntimeService runtimeService;
+
+    @Autowired
+    private HistoryService historyService;
+
+    @Autowired
+    private ManagementService managementService;
 
     @Autowired
     private TaskService taskService;
@@ -203,5 +223,99 @@ public class ActTaskServiceImpl implements IActTaskService {
             return 1;
         }
         return actWorkflowFormDataService.insertActWorkflowFormDatas(acwfds);
+    }
+
+    @Override
+    public void rejectTask(String taskID, TaskRejectDTO dto) {
+        org.activiti.engine.task.Task task = taskService.createTaskQuery().taskId(taskID).singleResult();
+        if (task == null) throw new RuntimeException("任务不存在: " + taskID);
+
+        String processInstanceId = task.getProcessInstanceId();
+        String processDefinitionId = task.getProcessDefinitionId();
+        String currentActivityId = task.getTaskDefinitionKey();
+
+        // 查找目标节点
+        String targetActivityId;
+        if ("start".equals(dto.getTarget())) {
+            targetActivityId = findFirstUserTask(processDefinitionId);
+        } else {
+            targetActivityId = findPreviousUserTask(processInstanceId, currentActivityId);
+        }
+
+        if (targetActivityId == null) {
+            throw new RuntimeException("未找到可退回的目标节点");
+        }
+
+        // 记录退回意见
+        Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
+        String comment = StringUtils.isNotEmpty(dto.getComment()) ? dto.getComment() : "退回";
+        taskService.addComment(taskID, processInstanceId, "退回: " + comment);
+
+        // 获取目标节点的BPMN元素
+        BpmnModel bpmnModel = repositoryService.getBpmnModel(processDefinitionId);
+        FlowElement targetElement = bpmnModel.getMainProcess().getFlowElement(targetActivityId);
+
+        String executionId = task.getExecutionId();
+
+        // 通过内部Command API执行退回
+        managementService.executeCommand((Command<Void>) commandContext -> {
+            // 删除当前任务
+            commandContext.getTaskEntityManager().deleteTask(taskID, "退回", false, false);
+
+            // 获取执行实例并移动到目标节点
+            ExecutionEntity execution = commandContext.getExecutionEntityManager().findById(executionId);
+            if (execution != null) {
+                execution.setCurrentFlowElement(targetElement);
+                commandContext.getAgenda().planContinueProcessOperation(execution);
+            }
+            return null;
+        });
+    }
+
+    private String findFirstUserTask(String processDefinitionId) {
+        BpmnModel bpmnModel = repositoryService.getBpmnModel(processDefinitionId);
+        Process process = bpmnModel.getMainProcess();
+        for (FlowElement element : process.getFlowElements()) {
+            if (element instanceof StartEvent) {
+                StartEvent start = (StartEvent) element;
+                for (SequenceFlow flow : start.getOutgoingFlows()) {
+                    String targetId = findNextUserTask(process, flow.getTargetRef());
+                    if (targetId != null) return targetId;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String findNextUserTask(Process process, String elementId) {
+        FlowElement element = process.getFlowElement(elementId);
+        if (element instanceof UserTask) return element.getId();
+        if (element instanceof SequenceFlow) {
+            return findNextUserTask(process, ((SequenceFlow) element).getTargetRef());
+        }
+        if (element instanceof FlowNode) {
+            for (SequenceFlow flow : ((FlowNode) element).getOutgoingFlows()) {
+                String result = findNextUserTask(process, flow.getTargetRef());
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    private String findPreviousUserTask(String processInstanceId, String currentActivityId) {
+        List<HistoricActivityInstance> activities = historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .activityType("userTask")
+                .finished()
+                .orderByHistoricActivityInstanceEndTime()
+                .desc()
+                .list();
+
+        for (HistoricActivityInstance activity : activities) {
+            if (!currentActivityId.equals(activity.getActivityId())) {
+                return activity.getActivityId();
+            }
+        }
+        return null;
     }
 }

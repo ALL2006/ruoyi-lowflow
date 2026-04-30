@@ -5,6 +5,7 @@ import com.github.pagehelper.Page;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
+import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -59,6 +60,14 @@ public class TaskController extends BaseController {
     @GetMapping(value = "/startFormData/{taskID}")
     public AjaxResult getStartFormData(@PathVariable("taskID") String taskID) {
         return AjaxResult.success(actTaskService.getStartFormData(taskID));
+    }
+
+    @PreAuthorize("@ss.hasPermi('task:edit')")
+    @PostMapping(value = "/reject/{taskID}")
+    public AjaxResult rejectTask(@PathVariable("taskID") String taskID,
+                                 @RequestBody TaskRejectDTO dto) {
+        actTaskService.rejectTask(taskID, dto);
+        return AjaxResult.success("退回成功");
     }
 
 }

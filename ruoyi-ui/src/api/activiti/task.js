@@ -35,6 +35,15 @@ export function approveTask(taskID, data) {
   })
 }
 
+// 退回任务
+export function rejectTask(taskID, data) {
+  return request({
+    url: '/task/reject/' + taskID,
+    method: 'post',
+    data: data
+  })
+}
+
 // 获取流程发起时的表单数据（动态表单审批用）
 export function getStartFormData(taskID) {
   return request({
