@@ -40,7 +40,7 @@ export default {
         'chat-dot-round', 'finished', 'stamp', 's-cooperation',
         's-check', 's-flag', 's-tools', 's-management',
         's-goods', 's-shop', 's-data', 's-marketing',
-        's-operation', 's-finance', 's-comment', 's-order'
+        's-operation', 's-finance', 's-comment'
       ]
     }
   },

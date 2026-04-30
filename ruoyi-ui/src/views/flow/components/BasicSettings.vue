@@ -96,7 +96,12 @@ export default {
   methods: {
     loadGroups() {
       this.getDicts('flow_group').then(res => {
-        this.groupOptions = res.data || []
+        const seen = new Set()
+        this.groupOptions = (res.data || []).filter(item => {
+          if (seen.has(item.dictValue)) return false
+          seen.add(item.dictValue)
+          return true
+        })
       }).catch(() => {
         this.groupOptions = []
       })
