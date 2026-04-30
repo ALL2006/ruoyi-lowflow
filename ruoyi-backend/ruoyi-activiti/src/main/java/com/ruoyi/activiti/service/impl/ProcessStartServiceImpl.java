@@ -281,5 +281,11 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         if (next != null) {
             collectAssigneeVariables(next, variables);
         }
+        JSONArray branches = node.getJSONArray("branches");
+        if (branches != null) {
+            for (int i = 0; i < branches.size(); i++) {
+                collectAssigneeVariables(branches.getJSONObject(i), variables);
+            }
+        }
     }
 }

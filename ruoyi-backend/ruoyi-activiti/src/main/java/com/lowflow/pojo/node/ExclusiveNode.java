@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.activiti.bpmn.model.ExclusiveGateway;
 import org.activiti.bpmn.model.FlowElement;
+import org.activiti.bpmn.model.SequenceFlow;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public class ExclusiveNode extends BranchNode {
     @Override
     public List<FlowElement> convert() {
         ArrayList<FlowElement> elements = new ArrayList<>();
-        // 独占分支
+        // 分支网关
         ExclusiveGateway exclusiveGateway = new ExclusiveGateway();
         exclusiveGateway.setId(this.getId());
         exclusiveGateway.setName(this.getName());
@@ -39,21 +40,63 @@ public class ExclusiveNode extends BranchNode {
                 .ifPresent(conditionNode -> {
                     exclusiveGateway.setDefaultFlow(conditionNode.getId());
                 });
-        // 子节点
+        // 汇聚目标：有next时创建merge网关，分支都汇入merge网关，再由merge网关连到next
+        String convergeTargetId;
+        if (this.getNext() != null) {
+            // 创建汇聚网关，保证BpmnAutoLayout能正确处理多分支汇聚
+            String mergeId = this.getId() + "_merge";
+            ExclusiveGateway mergeGateway = new ExclusiveGateway();
+            mergeGateway.setId(mergeId);
+            elements.add(mergeGateway);
+            convergeTargetId = mergeId;
+
+            // merge网关 → 汇聚链首节点
+            Node next = this.getNext();
+            SequenceFlow mergeOutFlow = new SequenceFlow();
+            mergeOutFlow.setId(mergeId + "-" + next.getId());
+            mergeOutFlow.setSourceRef(mergeId);
+            mergeOutFlow.setTargetRef(next.getId());
+            elements.add(mergeOutFlow);
+
+            // 转换汇聚链（cc → end等）
+            next.setBranchId(this.getBranchId());
+            elements.addAll(next.convert());
+        } else {
+            convergeTargetId = this.getBranchId();
+        }
+        // 处理分支
         if (!CollectionUtils.isEmpty(branches)) {
-            for (Node next : branches) {
-                String branchId = Optional.ofNullable(this.getNext()).map(Node::getId).orElse(this.getBranchId());
-                next.setBranchId(branchId);
-                elements.addAll(next.convert());
+            for (Node branch : branches) {
+                // 条件节点的pid可能为null，确保sourceRef指向网关
+                if (branch.getPid() == null) {
+                    branch.setPid(this.getId());
+                }
+                branch.setBranchId(convergeTargetId);
+                // 有汇聚点时，去掉分支链末尾的end节点
+                if (this.getNext() != null) {
+                    removeBranchEndNodes(branch);
+                }
+                elements.addAll(branch.convert());
             }
         }
-        // 下一个节点
-        Node next = this.getNext();
-        if (Objects.nonNull(next)) {
-            next.setBranchId(this.getBranchId());
-            List<FlowElement> flowElements = next.convert();
-            elements.addAll(flowElements);
-        }
         return elements;
+    }
+
+    /**
+     * 遍历分支链，移除末尾的end节点，
+     * 使最后一个非end节点通过branchId机制连到汇聚网关。
+     */
+    private void removeBranchEndNodes(Node node) {
+        if (node == null) return;
+        Node current = node;
+        while (current != null) {
+            Node child = current.getNext();
+            if (child == null) break;
+            if (child instanceof EndNode) {
+                current.setNext(null);
+                break;
+            }
+            current = child;
+        }
     }
 }
