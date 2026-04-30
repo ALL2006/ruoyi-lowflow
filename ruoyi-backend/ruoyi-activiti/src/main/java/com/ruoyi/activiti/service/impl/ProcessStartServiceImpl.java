@@ -14,13 +14,12 @@ import com.ruoyi.activiti.service.IProcessStartService;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
-import org.activiti.api.process.model.ProcessInstance;
-import org.activiti.api.process.model.builders.ProcessPayloadBuilder;
-import org.activiti.api.process.runtime.ProcessRuntime;
+import org.activiti.engine.impl.identity.Authentication;
 import org.activiti.engine.HistoryService;
 import org.activiti.engine.RepositoryService;
 import org.activiti.engine.RuntimeService;
 import org.activiti.engine.TaskService;
+import org.activiti.engine.runtime.ProcessInstance;
 import org.activiti.engine.history.HistoricProcessInstance;
 import org.activiti.engine.repository.ProcessDefinition;
 import org.activiti.engine.task.Task;
@@ -42,9 +41,6 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
     @Autowired
     private RepositoryService repositoryService;
-
-    @Autowired
-    private ProcessRuntime processRuntime;
 
     @Autowired
     private RuntimeService runtimeService;
@@ -102,12 +98,11 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         String businessKey = UUID.randomUUID().toString();
         String processName = StringUtils.isNotEmpty(dto.getProcessName()) ? dto.getProcessName() : design.getName();
 
-        ProcessInstance processInstance = processRuntime.start(ProcessPayloadBuilder
-                .start()
-                .withProcessDefinitionKey(key)
-                .withName(processName)
-                .withBusinessKey(businessKey)
-                .build());
+        Map<String, Object> variables = extractAssigneeVariables(design.getProcessJson());
+
+        Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
+        ProcessInstance processInstance = runtimeService.startProcessInstanceByKey(key, businessKey, variables);
+        runtimeService.setProcessInstanceName(processInstance.getId(), processName);
 
         saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
 
@@ -249,5 +244,42 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         result.put("processName", processName);
         result.put("businessKey", businessKey);
         return result;
+    }
+
+    private Map<String, Object> extractAssigneeVariables(String processJsonStr) {
+        Map<String, Object> variables = new HashMap<>();
+        if (StringUtils.isEmpty(processJsonStr)) {
+            return variables;
+        }
+        try {
+            JSONObject processModel = JSON.parseObject(processJsonStr);
+            JSONObject process = processModel.getJSONObject("process");
+            if (process != null) {
+                collectAssigneeVariables(process, variables);
+            }
+        } catch (Exception e) {
+            log.warn("解析processJson提取审批人变量失败: {}", e.getMessage());
+        }
+        return variables;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void collectAssigneeVariables(JSONObject node, Map<String, Object> variables) {
+        String type = node.getString("type");
+        String id = node.getString("id");
+        if ("approval".equals(type) && StringUtils.isNotEmpty(id)) {
+            List<String> users = (List<String>) node.get("users");
+            if (users != null && !users.isEmpty()) {
+                variables.put(id + "Collection", users);
+            }
+            List<String> roles = (List<String>) node.get("roles");
+            if (roles != null && !roles.isEmpty()) {
+                variables.put(id + "Collection", roles);
+            }
+        }
+        JSONObject next = node.getJSONObject("next");
+        if (next != null) {
+            collectAssigneeVariables(next, variables);
+        }
     }
 }

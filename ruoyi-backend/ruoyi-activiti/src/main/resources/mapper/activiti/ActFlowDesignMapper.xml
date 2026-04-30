@@ -46,6 +46,7 @@
     <select id="selectActFlowDesignByCode" parameterType="String" resultMap="ActFlowDesignResult">
         <include refid="selectActFlowDesignVo"/>
         where code = #{code} and del_flag = 0
+        order by version desc limit 1
     </select>
 
     <select id="selectActFlowDesignList" parameterType="com.ruoyi.activiti.domain.ActFlowDesign" resultMap="ActFlowDesignResult">

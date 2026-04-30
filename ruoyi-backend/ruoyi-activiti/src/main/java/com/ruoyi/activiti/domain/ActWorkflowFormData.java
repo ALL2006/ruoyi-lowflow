@@ -1,7 +1,7 @@
 package com.ruoyi.activiti.domain;
 
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
-import org.activiti.api.task.model.Task;
+import org.activiti.engine.task.Task;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.core.domain.BaseEntity;

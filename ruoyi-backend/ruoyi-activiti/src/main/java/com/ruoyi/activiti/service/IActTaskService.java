@@ -10,6 +10,7 @@ import java.util.List;
 
 public interface IActTaskService {
     public Page<ActTaskDTO> selectProcessDefinitionList(PageDomain pageDomain);
+    Page<ActTaskDTO> getMyTodoTasks(Integer pageNum, Integer pageSize);
     public List<String>formDataShow(String taskID);
     public int formDataSave(String taskID, List<ActWorkflowFormDataDTO> awfs) throws ParseException;
 
