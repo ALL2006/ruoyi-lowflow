@@ -64,17 +64,17 @@ function renderChildren(h, element, index, parent) {
 // Custom tags that don't use the standard render
 const customTagRenderers = {
   'flow-user-select': (h, element) => (
-    <el-select value={element.defaultValue} placeholder="请选择用户" style={{ width: '100%' }} disabled={element.disabled}>
+    <el-select value={element.defaultValue || ''} placeholder="请选择用户" style={{ width: '100%' }} disabled={element.disabled}>
       <el-option label="用户示例" value={1} />
     </el-select>
   ),
   'flow-org-select': (h, element) => (
-    <el-select value={element.defaultValue} placeholder="请选择组织" style={{ width: '100%' }} disabled={element.disabled}>
+    <el-select value={element.defaultValue || ''} placeholder="请选择组织" style={{ width: '100%' }} disabled={element.disabled}>
       <el-option label="组织示例" value={1} />
     </el-select>
   ),
   'flow-role-select': (h, element) => (
-    <el-select value={element.defaultValue} placeholder="请选择角色" style={{ width: '100%' }} disabled={element.disabled}>
+    <el-select value={element.defaultValue || ''} placeholder="请选择角色" style={{ width: '100%' }} disabled={element.disabled}>
       <el-option label="角色示例" value={1} />
     </el-select>
   ),

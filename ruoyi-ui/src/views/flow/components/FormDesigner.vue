@@ -234,6 +234,8 @@ function createDefaultProps(template) {
     base.placeholder = '请选择'
     base.style = { width: '100%' }
     base.clearable = true
+    if (template.tag === 'el-checkbox-group') base.defaultValue = []
+    if (template.tag === 'el-select' && template.multiple) base.defaultValue = []
   }
   if (template.tag === 'el-switch') {
     base.defaultValue = false

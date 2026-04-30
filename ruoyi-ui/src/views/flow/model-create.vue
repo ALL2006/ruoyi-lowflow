@@ -160,26 +160,26 @@ export default {
       const data = { ...this.modelData }
       saveDesign(data).then(res => {
         if (res.code === 200) {
-          this.$modal.msgSuccess('保存成功')
+          this.$message.success('保存成功')
           if (!this.modelData.id && res.data) {
             this.modelData.id = res.data
           }
         } else {
-          this.$modal.msgError(res.msg || '保存失败')
+          this.$message.error(res.msg || '保存失败')
         }
       })
     },
     handlePublish() {
       this.collectFormData()
       if (!this.modelData.id) {
-        this.$modal.msgWarning('请先保存后再发布')
+        this.$message.warning('请先保存后再发布')
         return
       }
       deployDesign(this.modelData.id).then(res => {
         if (res.code === 200) {
-          this.$modal.msgSuccess('发布成功')
+          this.$message.success('发布成功')
         } else {
-          this.$modal.msgError(res.msg || '发布失败')
+          this.$message.error(res.msg || '发布失败')
         }
       })
     }
