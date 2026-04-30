@@ -67,6 +67,9 @@ import AdvancedSettings from './components/AdvancedSettings.vue'
 export default {
   name: 'ModelCreate',
   components: { BasicSettings, FormDesigner, FlowDesignTab, AdvancedSettings },
+  props: {
+    editId: { type: [Number, String], default: null }
+  },
   data() {
     return {
       activeTab: 'basic',
@@ -97,9 +100,8 @@ export default {
     }
   },
   created() {
-    const id = this.$route.query.id
-    if (id) {
-      this.loadModel(id)
+    if (this.editId) {
+      this.loadModel(this.editId)
     }
   },
   methods: {
@@ -143,7 +145,7 @@ export default {
       }
     },
     goBack() {
-      this.$router.push({ path: '/flow/design' })
+      this.$emit('back')
     },
     collectFormData() {
       if (this.$refs.formDesigner) {
@@ -187,7 +189,7 @@ export default {
 
 <style scoped>
 .model-create {
-  height: 100vh;
+  height: calc(100vh - 110px);
   display: flex;
   flex-direction: column;
   background: #f5f5f5;

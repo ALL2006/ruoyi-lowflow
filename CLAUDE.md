@@ -79,7 +79,7 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 | ④ 高级设置 | `AdvancedSettings.vue` | 撤销开关+天数、流程标题(默认/自定义)、打印模板、审批人重复处理 |
 
 - **辅助组件**: `IconColorPicker.vue`(图标颜色选择), `UserSelector.vue`(用户多选)
-- **路由**: 列表页 `design.vue` 的"新增/编辑"按钮跳转到 `model-create.vue`（通过 `?id=xxx` 传入编辑ID）
+- **入口**: 列表页 `design.vue` 的"新增/编辑"按钮以全屏弹窗打开 `model-create.vue`（通过 `editId` prop传入编辑ID）
 - **数据库迁移**: `sql/act_flow_design_v2.sql`（新增9列 + 字典 + 菜单）
 
 #### 后端基础模块

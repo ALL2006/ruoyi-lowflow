@@ -43,24 +43,24 @@
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
 
-    <!-- 设计器全屏弹窗 -->
-    <el-dialog :title="designerTitle" :visible.sync="designerVisible" fullscreen :close-on-click-modal="false" :destroy-on-close="true" @close="handleDesignerClose">
-      <iframe
-        ref="designerIframe"
-        :src="designerSrc"
-        frameborder="0"
-        style="width: 100%; height: calc(100vh - 110px);"
-        @load="onIframeLoad"
-      ></iframe>
+    <!-- 新建/编辑模型：全屏弹窗 -->
+    <el-dialog :visible.sync="modelVisible" fullscreen :close-on-click-modal="false" :destroy-on-close="true" :show-close="false" append-to-body>
+      <model-create
+        v-if="modelVisible"
+        :editId="editId"
+        @back="handleModelBack"
+      />
     </el-dialog>
   </div>
 </template>
 
 <script>
-import { listDesign, getDesign, saveDesign, deployDesign, delDesign } from '@/api/activiti/flowDesign'
+import { listDesign, deployDesign, delDesign } from '@/api/activiti/flowDesign'
+import ModelCreate from './model-create.vue'
 
 export default {
   name: 'FlowDesign',
+  components: { ModelCreate },
   data() {
     return {
       loading: true,
@@ -73,18 +73,12 @@ export default {
         name: undefined,
         code: undefined
       },
-      designerVisible: false,
-      designerTitle: '',
-      currentDesign: null,
-      designerSrc: '/lowflow/index.html#/embed'
+      modelVisible: false,
+      editId: null
     }
   },
   created() {
     this.getList()
-    window.addEventListener('message', this.handleMessage)
-  },
-  beforeDestroy() {
-    window.removeEventListener('message', this.handleMessage)
   },
   methods: {
     getList() {
@@ -104,10 +98,12 @@ export default {
       this.handleQuery()
     },
     handleAdd() {
-      this.$router.push({ path: '/flow/model-create' })
+      this.editId = null
+      this.modelVisible = true
     },
     handleEdit(row) {
-      this.$router.push({ path: '/flow/model-create', query: { id: row.id } })
+      this.editId = row.id
+      this.modelVisible = true
     },
     handleDeploy(row) {
       this.$confirm('确认部署流程"' + row.name + '"到Activiti引擎？', '提示', {
@@ -132,51 +128,10 @@ export default {
         })
       }).catch(() => {})
     },
-    onIframeLoad() {
-      if (this.currentDesign) {
-        getDesign(this.currentDesign.id).then(response => {
-          const data = response.data
-          if (data.processJson) {
-            const processModel = JSON.parse(data.processJson)
-            this.$refs.designerIframe.contentWindow.postMessage({
-              type: 'loadProcess',
-              data: { process: processModel.process, fields: processModel.fields || [] }
-            }, '*')
-          }
-        })
-      }
-    },
-    handleMessage(event) {
-      const { type, data } = event.data || {}
-      if (type === 'save') {
-        const saveData = {
-          code: this.currentDesign ? this.currentDesign.code : 'flow_' + Date.now(),
-          name: this.currentDesign ? this.currentDesign.name : '新流程',
-          processJson: JSON.stringify({ process: data.process, fields: data.fields })
-        }
-        if (this.currentDesign) {
-          saveData.id = this.currentDesign.id
-        }
-        saveDesign(saveData).then(response => {
-          if (response.code === 200) {
-            this.$modal.msgSuccess('保存成功')
-            this.getList()
-          }
-        })
-      } else if (type === 'deploy') {
-        if (this.currentDesign) {
-          deployDesign(this.currentDesign.id).then(response => {
-            if (response.code === 200) {
-              this.$modal.msgSuccess('部署成功')
-            }
-          })
-        } else {
-          this.$modal.msgWarning('请先保存流程后再部署')
-        }
-      }
-    },
-    handleDesignerClose() {
-      this.currentDesign = null
+    handleModelBack() {
+      this.modelVisible = false
+      this.editId = null
+      this.getList()
     }
   }
 }

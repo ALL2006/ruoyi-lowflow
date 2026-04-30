@@ -34,5 +34,5 @@ VALUES
 
 -- 6. 隐藏菜单：新建模型页面（隐藏在侧边栏，通过列表页跳转访问）
 SET @designMenuId = (SELECT menu_id FROM sys_menu WHERE menu_name = '流程设计' AND perms = 'flow:design:list' LIMIT 1);
-INSERT INTO sys_menu (menu_name, parent_id, order_num, url, menu_type, visible, perms, icon, create_by, create_time, update_by, update_time, remark)
-VALUES ('新建模型', @designMenuId, 7, 'flow/model-create', 'C', '1', 'flow:design:edit', 'edit', 'admin', sysdate(), '', NULL, '新建/编辑模型四板块页面');
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES ('新建模型', @designMenuId, 7, 'model-create', 'flow/model-create', 'C', '1', '0', 'flow:design:edit', 'edit', 'admin', sysdate(), '', NULL, '新建/编辑模型四板块页面');

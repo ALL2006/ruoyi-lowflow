@@ -99,10 +99,10 @@ export default {
   },
   methods: {
     renderComponent(element) {
-      const h = this.$createElement
+      const self = this
       const customRenderer = customTagRenderers[element.tag]
-      if (customRenderer) return customRenderer(h, element)
-      return <render key={element.renderKey} conf={element} onInput={event => { this.$set(element, 'defaultValue', event) }} />
+      if (customRenderer) return customRenderer(self.$createElement, element)
+      return <render key={element.renderKey} conf={element} onInput={event => { self.$set(element, 'defaultValue', event) }} />
     }
   }
 }
