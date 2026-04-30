@@ -1,0 +1,155 @@
+# CLAUDE.md — ruoyi-lowflow 项目认知文档
+
+> **强制规则：每个AI在完成开发任务后，必须同步更新本文档及对应的CODEMAP文档中受影响的部分。**
+> 新AI进来后按此顺序阅读：① 本文档(全局认知) → ② 按需读对应的CODEMAP(代码定位) → ③ 开始开发 → ④ 改完后更新文档。
+> 这些文档是"活文档"，必须与代码保持同步。不要重新扫描全部源码——文档里已经记录好了。
+
+## 项目概况
+
+- **名称**: 吕梁野山坡OA系统
+- **性质**: 若依(RuoYi) + Activiti工作流 + LowFlow低代码流程设计器
+- **仓库**: https://gitee.com/haobinjun/ruoyi-lowflow
+- **位置**: `E:\newProject\ruoyi-lowflow\`
+
+## 技术栈
+
+| 组件 | 技术 | 版本 | 目录 |
+|------|------|------|------|
+| 后端 | Spring Boot + Activiti + MyBatis | 2.2.6 + 7.1.0.M6 | `ruoyi-backend/` |
+| 前端 | Vue + Element UI | 2.6.10 + 2.13.2 | `ruoyi-ui/` |
+| 流程设计器 | Vue 3 + Element Plus + Vite | 3.4.21 + 2.7.2 | `lowflow-design/` |
+| JSON→BPMN转换器 | Java Spring Boot | - | `lowflow-design-converter/` |
+| 数据库 | MySQL + Redis | - | `sql/` |
+
+## 架构决策
+
+### Vue 2/3 混合架构
+- 前端主框架是 Vue 2（若依），流程设计器是 Vue 3（lowflow-design）
+- 通过 **iframe嵌入** 解决版本冲突，不是组件级集成
+- iframe路径: `/lowflow/index.html#/embed`
+- 通信方式: `window.postMessage()`
+
+### 设计器集成方式
+- lowflow-design 构建产物放在 `ruoyi-ui/public/lowflow/` 下
+- 父页面通过 postMessage 发送指令（loadProcess/save/deploy）
+- 设计器通过 postMessage 返回设计数据
+- 修改设计器后需重新 build 并复制产物到 ruoyi-ui
+
+## 开发环境启动
+
+### 后端（端口8080）
+```bash
+cd ruoyi-backend
+# 1. 导入 sql/ 下的SQL到MySQL
+# 2. 修改 application-druid.yml（数据库连接）
+# 3. 修改 application.yml（Redis连接）
+# 4. 运行 RuoYiApplication.main()
+```
+
+### 前端（端口80）
+```bash
+cd ruoyi-ui
+npm install
+npm run dev
+# API代理: /dev-api → http://localhost:8080
+```
+
+### 流程设计器（独立开发时）
+```bash
+cd lowflow-design
+pnpm install
+pnpm dev      # 开发模式
+pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
+```
+
+## 当前开发进度
+
+### 已完成
+
+#### 新建模型四板块（①基础设置 + ②表单设计 + ③流程设计 + ④高级设置）
+- **状态**: 已完成
+- **主容器**: `ruoyi-ui/src/views/flow/model-create.vue`（4 Tab布局）
+- **组件目录**: `ruoyi-ui/src/views/flow/components/`
+
+| Tab | 组件 | 功能 |
+|-----|------|------|
+| ① 基础设置 | `BasicSettings.vue` | 图标+颜色选择器、标识、名称、分组(字典flow_group)、描述、流程管理员(用户多选) |
+| ② 表单设计 | `FormDesigner.vue` + `DraggableItem.vue` | 三栏拖拽表单设计器（16基础字段+14高级字段），基于vuedraggable |
+| ③ 流程设计 | `FlowDesignTab.vue` | iframe嵌入lowflow-design，postMessage通信 |
+| ④ 高级设置 | `AdvancedSettings.vue` | 撤销开关+天数、流程标题(默认/自定义)、打印模板、审批人重复处理 |
+
+- **辅助组件**: `IconColorPicker.vue`(图标颜色选择), `UserSelector.vue`(用户多选)
+- **路由**: 列表页 `design.vue` 的"新增/编辑"按钮跳转到 `model-create.vue`（通过 `?id=xxx` 传入编辑ID）
+- **数据库迁移**: `sql/act_flow_design_v2.sql`（新增9列 + 字典 + 菜单）
+
+#### 后端基础模块
+- 若依基础框架（用户/角色/权限/菜单）
+- Activiti引擎集成（流程定义/任务管理）
+- 工作流相关视图: `ruoyi-ui/src/views/activiti/`, `ruoyi-ui/src/views/workflow/`
+- API: `listDesign`, `getDesign`, `saveDesign`, `deployDesign`, `delDesign`
+
+## 文档导航
+
+| 文档 | 用途 | 何时阅读 |
+|------|------|---------|
+| `CLAUDE.md`（本文档） | 项目全貌、进度、架构 | 每次进来必读 |
+| `CODEMAP_BACKEND.md` | 后端Controller/Service/Mapper/数据库表定位 | 需要改后端时读 |
+| `CODEMAP_FRONTEND.md` | 前端视图/API/组件/路由定位 | 需要改前端时读 |
+| `CODEMAP_DESIGNER.md` | 设计器节点体系/嵌入模式/转换器逻辑 | 需要改设计器或转换器时读 |
+| `NEXT_AI_PROMPT.md` | 原始需求文档（①②④已实现，可作为功能对照参考） | 需要对照原始需求时读 |
+
+## 关键文件索引
+
+| 用途 | 路径 |
+|------|------|
+| 流程设计列表页 | `ruoyi-ui/src/views/flow/design.vue` |
+| 新建模型四Tab页面 | `ruoyi-ui/src/views/flow/model-create.vue` |
+| 模型组件目录 | `ruoyi-ui/src/views/flow/components/` |
+| 路由配置 | `ruoyi-ui/src/router/index.js` |
+| API接口定义 | `ruoyi-ui/src/api/` |
+| 前端代理/构建配置 | `ruoyi-ui/vue.config.js` |
+| 后端应用配置 | `ruoyi-backend/src/main/resources/application.yml` |
+| 数据库配置 | `ruoyi-backend/src/main/resources/application-druid.yml` |
+| Activiti工作流视图 | `ruoyi-ui/src/views/activiti/` |
+| 工作流业务视图 | `ruoyi-ui/src/views/workflow/` |
+| SQL脚本 | `sql/` |
+| 设计器源码 | `lowflow-design/src/` |
+| 转换器源码 | `lowflow-design-converter/src/` |
+
+## 工作区目录结构
+
+```
+E:\newProject\
+├── ruoyi-lowflow/                   # 主项目（唯一活跃代码）
+│   ├── ruoyi-backend/               # 后端
+│   ├── ruoyi-ui/                    # 前端
+│   ├── lowflow-design/              # 流程设计器
+│   ├── lowflow-design-converter/    # 转换器
+│   ├── sql/                         # 数据库脚本
+│   ├── CLAUDE.md                    # 本文档
+│   └── NEXT_AI_PROMPT.md            # 下一阶段开发详细需求
+└── _archive/                        # 归档（原始源码+压缩包）
+    ├── originals/                   # 原始若依源码（仅供参考）
+    └── zips/                        # 原始压缩包备份
+```
+
+## UI设计规范
+
+- 主色: #1890FF（蓝色）
+- 成功/发布: #52C41A | 警告: #FAAD14 | 错误: #FF4D4F
+- 背景: #F5F5F5 | 内容卡片: 白色，圆角8px
+- 字体: Microsoft YaHei / PingFang SC，正文14px，标题16-18px
+- 图标: 线性风格（Ant Design风格）
+- 必填标记: 红色星号*
+
+---
+
+## 变更日志
+
+> 每次开发后在此记录变更，保持文档与代码同步。
+
+| 日期 | 变更内容 | 修改人 |
+|------|---------|--------|
+| 2026-04-30 | 初始创建，梳理项目结构，确认③流程设计已完成 | Claude |
+| 2026-04-30 | 新增CODEMAP_BACKEND/FRONTEND/DESIGNER三份代码导航文档 | Claude |
+| 2026-04-30 | 完成四Tab开发：①基础设置②表单设计③流程设计④高级设置，新增7个Vue组件+SQL迁移+后端字段扩展 | Claude |
