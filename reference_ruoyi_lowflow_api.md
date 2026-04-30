@@ -1,0 +1,410 @@
+---
+name: ruoyi-lowflow API端点与数据结构
+description: 吕梁野山坡OA系统的关键API端点、请求参数、数据结构、全链路测试步骤汇总
+type: reference
+originSessionId: 7be227f3-5514-48d8-be29-dc955e82f1bc
+---
+# ruoyi-lowflow API端点汇总
+
+## 认证
+- `POST /login` — 登录，body: `{"username","password","code","uuid"}`
+- `GET /captchaImage` — 获取验证码（math类型），返回 `{uuid, img}`
+- 验证码绕过：Redis写 `captcha_codes:{自定义uuid}` = `"\"1\""` (JSON序列化字符串)，然后 code="1", uuid=自定义uuid
+- Token通过 `Authorization: Bearer {token}` 传递
+
+## 流程设计 `/activiti/design`
+- `GET /list` — 列表（分页，startPage自动处理）
+- `GET /load/{id}` — 加载单个
+- `POST /save` — 保存（有id则更新，无则新增），body: ActFlowDesign JSON
+- `POST /deploy?id={id}` — 部署（form-data参数）
+- `DELETE /{id}` — 删除
+
+## 发起流程 `/process/start`
+- `GET /list` — 列出可发起的流程（需要 `process:start:list` 权限）
+- `POST /submit` — 发起流程（需要 `process:start:add` 权限）
+  - body: `{"processDefinitionKey":"xxx", "processName":"xxx", "formData":{"field1":"value1"}}`
+- `GET /myApplications` — 我的申请（需要 `process:application:list` 权限），params: processName, status(running/completed)
+- `GET /formData/{businessKey}` — 查看表单数据（需要 `process:application:query` 权限）
+
+## 待办任务 `/task`
+- `GET /list?pageNum=1&pageSize=10` — 待办列表（需要 `task:list` 权限）
+- `GET /formDataShow/{taskID}` — 查看任务表单字段
+- `POST /formDataSave/{taskID}` — 审批提交（需要 `task:edit` 权限），body: `[{controlId, controlValue, controlIsParam}]`
+- `GET /startFormData/{taskID}` — 获取发起时的表单数据+设计器formJson
+
+---
+
+## 关键数据结构
+
+### ActFlowDesign 实体字段（对应四Tab）
+
+| Tab | 字段 | 说明 |
+|-----|------|------|
+| 公共 | id, code, name, enable, version, sort, delFlag, remark | code是流程标识(唯一), enable=1启用 |
+| ①基础设置 | icon, iconColor, groupId, admins | admins是管理员用户ID(逗号分隔) |
+| ②表单设计 | formJson | JSON字符串，见下方formJson结构 |
+| ③流程设计 | processJson | JSON字符串，见下方processJson结构 |
+| ④高级设置 | withdrawEnabled, withdrawDays, titleType(0默认/1自定义), titleExpression, printEnabled, duplicateHandler | 撤销/标题/打印/重复审批人处理 |
+| 系统 | createBy, createTime, updateBy, updateTime | 自动填充 |
+
+---
+
+### processJson 完整节点结构
+
+processJson通过 `@JsonTypeInfo` 实现多态反序列化，每个节点通过 `type` 字段决定类型。
+
+**通用字段（所有节点都有）：**
+- `type`: 节点类型（决定反序列化为哪个类）
+- `id`: 节点唯一标识
+- `pid`: 父节点ID（**必须设置**，用于生成SequenceFlow的sourceRef）
+- `name`: 节点显示名称
+- `next`: 下一个节点（嵌套结构，链式）
+- `executionListeners`: 执行监听器列表
+
+#### 各节点类型详细字段
+
+**`start` — 开始节点 (StartNode)**
+```json
+{"type":"start","id":"start","name":"开始","formProperties":[],"next":{...}}
+```
+- formProperties: 表单属性列表 `[{id,name,readonly,hidden,required}]`
+
+**`approval` — 审批节点 (ApprovalNode，继承AssigneeNode)**
+```json
+{
+  "type":"approval","id":"approval1","pid":"start","name":"部门审批",
+  "assigneeType":"user",
+  "users":["1","2"],
+  "roles":["admin"],
+  "leader":1,
+  "orgLeader":1,
+  "choice":true,
+  "self":false,
+  "formProperties":[],
+  "operations":{"add":true,"reject":true},
+  "multi":"single",
+  "multiPercent":50,
+  "nobody":"pass",
+  "nobodyUsers":["1"],
+  "taskListeners":[],
+  "next":{...}
+}
+```
+
+assigneeType枚举值（**小写**）：
+| 值 | 含义 |
+|----|------|
+| `user` | 指定用户，配合users字段 |
+| `role` | 指定角色，配合roles字段 |
+| `choice` | 发起人自选 |
+| `self` | 发起人自己 |
+| `leader` | 直接主管 |
+| `orgLeader` | 组织主管 |
+| `formUser` | 表单内用户字段 |
+| `formRole` | 表单内角色字段 |
+| `autoRefuse` | 自动拒绝 |
+| `autoPass` | 自动通过 |
+
+multi枚举值：
+| 值 | 含义 |
+|----|------|
+| `sequential` | 依次审批（串行） |
+| `joint` | 会签（全部通过/按比例） |
+| `single` | 或签（一人通过即可） |
+
+nobody枚举值（审批人为空时）：`refuse` / `pass` / `admin` / `assign`
+
+**assignee动态分配机制：**
+- 审批节点创建时，assignee = `${nodeIdItem}`
+- 多实例inputDataItem = `${nodeIdCollection}`
+- `ProcessStartServiceImpl.extractAssigneeVariables()` 从processJson中提取所有approval节点的 `users` → `${id}Collection` 作为流程变量
+
+**`cc` — 抄送节点 (CcNode，继承AssigneeNode)**
+```json
+{
+  "type":"cc","id":"cc1","pid":"approval1","name":"抄送通知",
+  "assigneeType":"user","users":["3"],
+  "formProperties":[],"operations":{},
+  "next":{...}
+}
+```
+- 转为ServiceTask，implementation=`${ccDelegate}`
+
+**`condition` — 条件节点 (ConditionNode)**
+```json
+{
+  "type":"condition","id":"cond1","pid":"exclusive1","name":"条件1",
+  "def":false,
+  "conditions":{},
+  "operatorMap":{},
+  "next":{...}
+}
+```
+- 用于ExclusiveNode的branches内，转为带条件表达式的SequenceFlow
+- `def=true` 表示默认分支
+
+**`exclusive` — 排他网关 (ExclusiveNode，继承BranchNode)**
+```json
+{
+  "type":"exclusive","id":"exclusive1","pid":"approval1","name":"金额判断",
+  "branches":[
+    {"type":"condition","id":"cond1","name":"大于1000","def":false,"conditions":{},"next":{...}},
+    {"type":"condition","id":"cond2","name":"默认","def":true,"next":{...}}
+  ]
+}
+```
+- 转为ExclusiveGateway，每个branch生成一条条件SequenceFlow
+
+**`timer` — 定时器节点 (TimerNode)**
+```json
+{
+  "type":"timer","id":"timer1","pid":"approval1","name":"等待3天",
+  "waitType":"duration",
+  "unit":"DAY",
+  "duration":3,
+  "timeDate":"",
+  "next":{...}
+}
+```
+- waitType: `"duration"`(固定时长) / `"date"`(指定日期)
+- 转为IntermediateCatchEvent + TimerEventDefinition
+
+**`notify` — 通知节点 (NotifyNode)**
+```json
+{
+  "type":"notify","id":"notify1","pid":"approval1","name":"发送通知",
+  "types":["site","email"],
+  "subject":"审批通知",
+  "content":"您的申请已通过",
+  "next":{...}
+}
+```
+- types枚举: `site` / `email` / `sms` / `wechat` / `dingtalk` / `feishu`
+- 转为ServiceTask，implementation=`${notifyDelegate}`
+
+**`service` — 服务节点 (ServiceNode)**
+```json
+{
+  "type":"service","id":"svc1","pid":"approval1","name":"调用接口",
+  "implementationType":"class",
+  "implementation":"com.example.MyDelegate",
+  "next":{...}
+}
+```
+- 转为ServiceTask
+
+**`end` — 结束节点 (EndNode)**
+```json
+{"type":"end","id":"end","pid":"approval1","name":"结束"}
+```
+
+---
+
+### processJson 示例模板
+
+**简单线性流程（开始→审批→结束）：**
+```json
+{
+  "code":"simple_flow","name":"简单流程",
+  "process":{
+    "type":"start","id":"start","name":"开始",
+    "next":{
+      "type":"approval","id":"ap1","pid":"start","name":"审批","assigneeType":"user","users":["1"],
+      "next":{"type":"end","id":"end","pid":"ap1","name":"结束"}
+    }
+  }
+}
+```
+
+**带条件分支的流程（开始→审批→排他网关→两条路径→结束）：**
+```json
+{
+  "code":"cond_flow","name":"条件分支流程",
+  "process":{
+    "type":"start","id":"start","name":"开始",
+    "next":{
+      "type":"approval","id":"ap1","pid":"start","name":"主管审批","assigneeType":"user","users":["1"],
+      "next":{
+        "type":"exclusive","id":"gw1","pid":"ap1","name":"金额判断",
+        "branches":[
+          {"type":"condition","id":"c1","name":"大于1000","def":false,
+            "next":{"type":"approval","id":"ap2","pid":"c1","name":"总监审批","assigneeType":"user","users":["2"],
+              "next":{"type":"end","id":"end1","pid":"ap2","name":"结束"}}},
+          {"type":"condition","id":"c2","name":"默认","def":true,
+            "next":{"type":"end","id":"end2","pid":"c2","name":"结束"}}
+        ]
+      }
+    }
+  }
+}
+```
+
+**带抄送和定时器的流程：**
+```json
+{
+  "code":"cc_timer_flow","name":"抄送+定时流程",
+  "process":{
+    "type":"start","id":"start","name":"开始",
+    "next":{
+      "type":"approval","id":"ap1","pid":"start","name":"审批","assigneeType":"user","users":["1"],
+      "next":{
+        "type":"cc","id":"cc1","pid":"ap1","name":"抄送HR","assigneeType":"user","users":["3"],
+        "next":{
+          "type":"timer","id":"t1","pid":"cc1","name":"等待2天","waitType":"duration","duration":2,"unit":"DAY",
+          "next":{"type":"end","id":"end","pid":"t1","name":"结束"}
+        }
+      }
+    }
+  }
+}
+```
+
+---
+
+### formJson 结构
+
+```json
+{
+  "drawingList": [
+    {"vModel":"field1","label":"单行文本","type":"input","required":true,"placeholder":"请输入"},
+    {"vModel":"field2","label":"多行文本","type":"textarea"},
+    {"vModel":"field3","label":"数字","type":"input-number","min":0,"precision":2},
+    {"vModel":"field4","label":"日期","type":"date","format":"yyyy-MM-dd","value-format":"yyyy-MM-dd"},
+    {"vModel":"field5","label":"下拉选择","type":"select","options":[{"label":"选项1","value":"1"}]},
+    {"vModel":"field6","label":"多选","type":"checkbox","options":[{"label":"A","value":"a"}]},
+    {"vModel":"field7","label":"单选","type":"radio","options":[{"label":"是","value":"yes"}]},
+    {"vModel":"field8","label":"金额","type":"input","required":true}
+  ]
+}
+```
+
+支持的字段类型（16基础+14高级）：
+- 基础：input, textarea, input-number, select, radio, checkbox, date, time, rate, switch, slider, color-picker, upload
+- 高级：有children的布局组件等（具体参考前端DraggableItem.vue）
+
+---
+
+## 数据库
+- 库名: `ruoyi-vue-activiti7`
+- 连接: root / MyServer84@Pass / localhost:3306
+- 连接需加 `--ssl-mode=DISABLED`
+- 关键表: act_flow_design, act_ru_task, act_ru_execution, sys_menu, sys_role_menu
+
+## 后端项目结构
+- Controller层: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/controller/`
+  - FlowDesignController → `/activiti/design`
+  - ProcessStartController → `/process/start`
+  - TaskController → `/task`
+- Service层: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/service/impl/`
+  - ActFlowDesignServiceImpl (部署逻辑: processJson→ProcessModel→BPMN→XML→deploy)
+  - ProcessStartServiceImpl (发起/我的申请/表单数据)
+  - ActTaskServiceImpl (待办查询/审批)
+- 委托类: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/delegate/`
+  - CcDelegate (抄送节点，bean名ccDelegate，目前仅打日志)
+  - NotifyDelegate (通知节点，bean名notifyDelegate，目前仅打日志)
+- 低代码节点模型: `ruoyi-activiti/src/main/java/com/lowflow/pojo/node/`
+  - Node(基类, @JsonTypeInfo多态), StartNode, ApprovalNode, EndNode, ConditionNode, ExclusiveNode, CcNode, TimerNode, NotifyNode, ServiceNode
+
+## 已知问题与Workaround（代码已修复，不需要再改）
+- `taskService.createTaskQuery().taskAssignee("1")` 在Activiti 7中可能返回空
+  - 已修复：`.list()` 查全部任务后Java过滤 `.filter(t -> userId.equals(t.getAssignee()))`
+- 空表单审批insertActWorkflowFormDatas([]) SQL报错
+  - 已修复：空列表时跳过insert直接返回1
+- 登录验证码需JSON序列化存储到Redis: `SET "captcha_codes:{uuid}" "\"1\""`
+- CcNode(抄送)使用`${ccDelegate}`，NotifyNode(通知)使用`${notifyDelegate}`——需要对应Spring Bean
+  - 已修复：创建了`CcDelegate`和`NotifyDelegate`(`ruoyi-activiti/.../delegate/`)，目前仅打印日志
+
+## 已知未修复的Bug
+- **Token过期快**：若依JWT token约5-10分钟过期，复杂测试需频繁重新登录
+
+## 已修复的排他网关问题（2026-04-30修复，commit 26d36fc）
+- **排他网关(ExclusiveNode) NPE** — 三个子问题叠加：
+  1. 条件节点`pid`为null → SequenceFlow sourceRef=null → 补齐`branch.setPid(this.getId())`
+  2. 多分支直接汇聚到非网关节点 → BpmnAutoLayout崩溃 → 创建merge ExclusiveGateway形成标准菱形结构
+  3. `collectAssigneeVariables`未遍历`branches`数组 → 分支内审批节点变量未提取 → 增加branches遍历
+- **NotifyDelegate缺失** → 新建`NotifyDelegate.java`（参照CcDelegate）
+
+## 已完成的初始化（不需要重复执行）
+- SQL `phase2_part2_menus.sql` 已执行，菜单ID 2020-2025（发起流程/我的申请/任务权限）
+- 角色 role_id=1 已关联上述菜单权限
+- 后端代码bug已修复并编译部署过
+
+---
+
+## 全链路API测试复现步骤
+
+### 前置：编译启动后端
+```bash
+cd E:/newProject/ruoyi-lowflow/ruoyi-backend
+mvn clean package -pl ruoyi-admin -am -DskipTests -q
+"C:/Program Files/Java/jdk-17/bin/java.exe" -jar ruoyi-admin/target/ruoyi-admin.jar --spring.devtools.restart.enabled=false &
+# 等待约15秒，curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/captchaImage" 返回200表示就绪
+```
+
+### Step 1: 登录获取Token
+```bash
+"D:/Redis-x64-3.0.504/redis-cli.exe" SET "captcha_codes:test-api-001" "\"1\"" EX 300
+TOKEN=$(curl -s -X POST "http://localhost:8080/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123","code":"1","uuid":"test-api-001"}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin).get('token',''))")
+```
+
+### Step 2: 创建流程设计
+```bash
+# 简单流程可以直接curl
+curl -s -X POST "http://localhost:8080/activiti/design/save" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "code":"test_flow","name":"测试流程","icon":"money","iconColor":"#1890FF",
+    "groupId":"default","enable":1,"version":1,"sort":0,
+    "formJson":"{\"drawingList\":[{\"vModel\":\"field1\",\"label\":\"字段1\",\"type\":\"input\"}]}",
+    "processJson":"{\"code\":\"test_flow\",\"name\":\"测试流程\",\"process\":{\"type\":\"start\",\"id\":\"start\",\"name\":\"开始\",\"next\":{\"type\":\"approval\",\"id\":\"approval1\",\"pid\":\"start\",\"name\":\"审批\",\"assigneeType\":\"user\",\"users\":[\"1\"],\"next\":{\"type\":\"end\",\"id\":\"end\",\"pid\":\"approval1\",\"name\":\"结束\"}}}}",
+    "remark":"测试流程"
+  }'
+```
+
+**复杂流程（多层嵌套JSON）推荐直接写数据库，避免shell转义问题：**
+```bash
+# 先用API创建基础信息
+curl -s -X POST "http://localhost:8080/activiti/design/save" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"code":"complex_flow","name":"复杂流程","enable":1}'
+
+# 再直接写DB更新processJson和formJson
+mysql -u root -p"MyServer84@Pass" -h localhost -P 3306 --ssl-mode=DISABLED ruoyi-vue-activiti7 -e \
+  "UPDATE act_flow_design SET process_json='...' WHERE id=<ID>;"
+```
+
+### Step 3: 部署流程
+```bash
+curl -s -X POST "http://localhost:8080/activiti/design/deploy?id=<ID>" -H "Authorization: Bearer $TOKEN"
+```
+
+### Step 4: 发起流程
+```bash
+curl -s -X POST "http://localhost:8080/process/start/submit" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"processDefinitionKey":"test_flow","processName":"测试申请","formData":{"field1":"测试值"}}'
+```
+
+### Step 5: 查询待办
+```bash
+curl -s "http://localhost:8080/task/list?pageNum=1&pageSize=10" -H "Authorization: Bearer $TOKEN"
+```
+
+### Step 6: 审批通过
+```bash
+curl -s -X POST "http://localhost:8080/task/formDataSave/<TASK_ID>" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '[]'
+```
+
+### Step 7: 验证我的申请
+```bash
+curl -s "http://localhost:8080/process/start/myApplications" -H "Authorization: Bearer $TOKEN"
+```
+
+### Step 8: 查看表单数据
+```bash
+curl -s "http://localhost:8080/process/start/formData/<BUSINESS_KEY>" -H "Authorization: Bearer $TOKEN"
+```
