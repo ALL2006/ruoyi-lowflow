@@ -10,6 +10,7 @@ import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
+import com.ruoyi.activiti.service.ISysNotificationService;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -67,6 +68,9 @@ public class ActTaskServiceImpl implements IActTaskService {
 
     @Autowired
     private ActFlowDesignMapper actFlowDesignMapper;
+
+    @Autowired
+    private ISysNotificationService notificationService;
 
     @Override
     public Page<ActTaskDTO> selectProcessDefinitionList(PageDomain pageDomain) {
@@ -218,6 +222,28 @@ public class ActTaskServiceImpl implements IActTaskService {
         }
 
         taskService.complete(taskID, hasVariables ? variables : null);
+
+        // 审批后通知下一个审批人
+        try {
+            List<org.activiti.engine.task.Task> nextTasks = taskService.createTaskQuery()
+                    .processInstanceId(task.getProcessInstanceId()).list();
+            for (org.activiti.engine.task.Task nextTask : nextTasks) {
+                if (nextTask.getAssignee() != null) {
+                    try {
+                        Long nextUserId = Long.parseLong(nextTask.getAssignee());
+                        notificationService.sendNotification(
+                                nextUserId,
+                                "新审批任务: " + nextTask.getName(),
+                                "流程「" + (processInstance.getName() != null ? processInstance.getName() : "") + "」有待您审批的任务。",
+                                "task_assign",
+                                nextTask.getId()
+                        );
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        } catch (Exception e) {
+            log.warn("发送审批通知失败: {}", e.getMessage());
+        }
 
         if (acwfds.isEmpty()) {
             return 1;

@@ -11,6 +11,7 @@ import com.ruoyi.activiti.domain.vo.MyApplicationVO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.IProcessStartService;
+import com.ruoyi.activiti.service.ISysNotificationService;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -53,6 +54,9 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
     @Autowired
     private IActWorkflowFormDataService actWorkflowFormDataService;
+
+    @Autowired
+    private ISysNotificationService notificationService;
 
     @Override
     public List<DeployedProcessVO> listDeployableProcesses() {
@@ -105,6 +109,27 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         runtimeService.setProcessInstanceName(processInstance.getId(), processName);
 
         saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
+
+        // 通知第一个审批人
+        try {
+            List<Task> tasks = taskService.createTaskQuery().processInstanceId(processInstance.getId()).list();
+            for (Task t : tasks) {
+                if (t.getAssignee() != null) {
+                    try {
+                        Long userId = Long.parseLong(t.getAssignee());
+                        notificationService.sendNotification(
+                                userId,
+                                "新审批任务: " + t.getName(),
+                                "流程「" + processName + "」有待您审批的任务。",
+                                "task_assign",
+                                t.getId()
+                        );
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        } catch (Exception e) {
+            log.warn("发送审批通知失败: {}", e.getMessage());
+        }
 
         return businessKey;
     }
