@@ -11,7 +11,10 @@ ruoyi-lowflow/
 ├── lowflow-design/             # 低代码流程设计器 (Vue 3 + Element Plus)
 ├── lowflow-design-converter/   # JSON → BPMN XML 转换器 (Java, Activiti 分支)
 ├── sql/                        # 数据库脚本
-└── LOWFLOW_INTEGRATION_PLAN.md # 集成计划文档
+├── CLAUDE.md                   # 项目认知文档（AI开发入口）
+├── CODEMAP_BACKEND.md          # 后端代码导航
+├── CODEMAP_FRONTEND.md         # 前端代码导航
+└── CODEMAP_DESIGNER.md         # 设计器&转换器代码导航
 ```
 
 ## 技术栈
@@ -25,10 +28,17 @@ ruoyi-lowflow/
 ### 前端
 - 若依管理后台: Vue 2.6 + Element UI 2.13
 - 流程设计器: Vue 3.4 + Element Plus 2.7 (iframe 嵌入)
+- 表单设计器: 基于 vuedraggable 的三栏拖拽式表单构建器
 
 ## 功能
 
-- 可视化流程设计器 (lowflow-design)
+### 新建模型四板块
+- **① 基础设置**: 图标颜色选择、标识、名称、分组、描述、流程管理员
+- **② 表单设计**: 三栏拖拽式表单设计器（16基础字段 + 14高级字段）
+- **③ 流程设计**: 可视化流程设计器 (lowflow-design iframe 嵌入)
+- **④ 高级设置**: 撤销控制、流程标题、打印模板、审批人重复处理
+
+### 其他功能
 - 审批节点、抄送、条件分支、计时等待、消息通知
 - JSON 流程定义 → BPMN XML 自动转换 → Activiti 部署
 - 完整的 RBAC 权限管理
@@ -46,20 +56,23 @@ ruoyi-lowflow/
 ### 后端
 ```bash
 cd ruoyi-backend
-mvn clean install
-java -jar ruoyi-admin/target/ruoyi-admin.jar
+# 1. 导入 sql/ 下的SQL到MySQL
+# 2. 修改 application-druid.yml（数据库连接）
+# 3. 修改 application.yml（Redis连接）
+# 4. 运行 RuoYiApplication.main()
 ```
 
 ### 前端
 ```bash
 cd ruoyi-ui
 npm install
-npm run dev
+npm run dev    # 端口80，API代理已配置到8080
 ```
 
 ### 流程设计器 (独立开发)
 ```bash
 cd lowflow-design
-npm install
-npm run dev
+pnpm install
+pnpm dev       # 开发模式
+pnpm build     # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 ```
