@@ -113,18 +113,22 @@ export default {
       }).then(() => {
         deployDesign(row.id).then(response => {
           if (response.code === 200) {
-            this.$modal.msgSuccess('部署成功')
+            this.msgSuccess('部署成功')
           } else {
-            this.$modal.msgError(response.msg)
+            this.msgError(response.msg)
           }
         })
       }).catch(() => {})
     },
     handleDelete(row) {
-      this.$modal.confirm('确认删除流程设计"' + row.name + '"？').then(() => {
+      this.$confirm('确认删除流程设计"' + row.name + '"？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
         delDesign(row.id).then(() => {
           this.getList()
-          this.$modal.msgSuccess('删除成功')
+          this.msgSuccess('删除成功')
         })
       }).catch(() => {})
     },

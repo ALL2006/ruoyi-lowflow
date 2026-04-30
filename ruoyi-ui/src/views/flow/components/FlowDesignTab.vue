@@ -50,7 +50,9 @@ export default {
         const processJson = JSON.stringify({ process: data.process, fields: data.fields })
         this.$emit('save', processJson)
       } else if (type === 'deploy') {
-        this.$emit('deploy')
+        const processJson = JSON.stringify({ process: data.process, fields: data.fields })
+        this.$emit('save', processJson)
+        this.$emit('deploy', processJson)
       }
     }
   }

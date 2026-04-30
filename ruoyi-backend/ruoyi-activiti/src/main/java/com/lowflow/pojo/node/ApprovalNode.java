@@ -61,7 +61,10 @@ public class ApprovalNode extends AssigneeNode {
         }
         // 审批人
         MultiInstanceLoopCharacteristics multiInstanceLoopCharacteristics = new MultiInstanceLoopCharacteristics();
-        if (this.getMulti() == ApprovalMultiEnum.SEQUENTIAL) {
+        if (this.getMulti() == null) {
+            multiInstanceLoopCharacteristics.setSequential(false);
+            multiInstanceLoopCharacteristics.setCompletionCondition("${nrOfCompletedInstances > 0}");
+        } else if (this.getMulti() == ApprovalMultiEnum.SEQUENTIAL) {
             multiInstanceLoopCharacteristics.setSequential(true);
         } else if (this.getMulti() == ApprovalMultiEnum.JOINT) {
             multiInstanceLoopCharacteristics.setSequential(false);

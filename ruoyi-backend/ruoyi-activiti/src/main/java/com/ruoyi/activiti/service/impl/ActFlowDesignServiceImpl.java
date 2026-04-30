@@ -78,6 +78,17 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
         }
         try {
             ProcessModel processModel = objectMapper.readValue(design.getProcessJson(), ProcessModel.class);
+            if (processModel.getCode() == null) {
+                processModel.setCode(design.getCode());
+            }
+            String code = processModel.getCode();
+            if (code != null && !code.isEmpty() && Character.isDigit(code.charAt(0))) {
+                processModel.setCode("flow_" + code);
+            }
+            if (processModel.getName() == null) {
+                processModel.setName(design.getName());
+            }
+            log.info("开始转换BPMN，流程编码: {}, 流程名称: {}", processModel.getCode(), processModel.getName());
             BpmnModel bpmnModel = processModel.toBpmnModel();
             byte[] xmlBytes = new BpmnXMLConverter().convertToXML(bpmnModel);
             String xmlString = new String(xmlBytes, "UTF-8");

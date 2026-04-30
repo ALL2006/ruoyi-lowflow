@@ -115,9 +115,11 @@ public class ConditionNode extends Node {
         sequenceFlow.setTargetRef(
                 Optional.ofNullable(this.getNext()).map(Node::getId).orElse(this.getBranchId())
         );
-        String expression = this.toConditionExpression(this.getConditions());
-        if (StringUtils.isNotBlank(expression)) {
-            sequenceFlow.setConditionExpression(String.format("${%s}", expression));
+        if (this.getConditions() != null) {
+            String expression = this.toConditionExpression(this.getConditions());
+            if (StringUtils.isNotBlank(expression)) {
+                sequenceFlow.setConditionExpression(String.format("${%s}", expression));
+            }
         }
         elements.add(sequenceFlow);
         // 下一个节点

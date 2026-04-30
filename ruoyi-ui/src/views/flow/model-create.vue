@@ -169,17 +169,33 @@ export default {
         }
       })
     },
-    handlePublish() {
+    handlePublish(processJsonFromDeploy) {
       this.collectFormData()
-      if (!this.modelData.id) {
-        this.$message.warning('请先保存后再发布')
+      if (typeof processJsonFromDeploy === 'string') {
+        this.modelData.processJson = processJsonFromDeploy
+      }
+      if (!this.modelData.processJson) {
+        this.$message.warning('请先在③流程设计中设计流程后再发布')
         return
       }
-      deployDesign(this.modelData.id).then(res => {
+      if (!this.modelData.code) {
+        this.modelData.code = 'flow_' + Date.now()
+      }
+      const data = { ...this.modelData }
+      saveDesign(data).then(res => {
         if (res.code === 200) {
-          this.$message.success('发布成功')
+          if (!this.modelData.id && res.data) {
+            this.modelData.id = res.data
+          }
+          deployDesign(this.modelData.id).then(res2 => {
+            if (res2.code === 200) {
+              this.$message.success('发布成功')
+            } else {
+              this.$message.error(res2.msg || '发布失败')
+            }
+          })
         } else {
-          this.$message.error(res.msg || '发布失败')
+          this.$message.error(res.msg || '保存失败，无法发布')
         }
       })
     }
