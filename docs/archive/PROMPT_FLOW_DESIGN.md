@@ -113,7 +113,7 @@ flow/design.vue（列表页）
 | 新建模型四Tab页面 | `ruoyi-ui/src/views/flow/model-create.vue` |
 | Tab组件目录 | `ruoyi-ui/src/views/flow/components/` |
 | API接口定义 | `ruoyi-ui/src/api/activiti/flowDesign.js` |
-| 后端Controller | `ruoyi-backend/ruoyi-admin/.../activiti/FlowDesignController.java` |
+| 后端Controller | `ruoyi-backend/ruoyi-activiti/.../controller/FlowDesignController.java` |
 | 后端实体类 | `ruoyi-backend/ruoyi-activiti/.../domain/ActFlowDesign.java` |
 | Mapper XML | `ruoyi-backend/ruoyi-activiti/.../mapper/ActFlowDesignMapper.xml` |
 | 数据库迁移SQL | `sql/act_flow_design_v2.sql` |

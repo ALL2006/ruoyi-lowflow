@@ -309,7 +309,7 @@ Activiti引擎部署
 | 用途 | 文件路径 |
 |------|---------|
 | 流程设计Service | `ruoyi-backend/ruoyi-activiti/src/main/java/com/ruoyi/activiti/service/impl/ActFlowDesignServiceImpl.java` |
-| 流程设计Controller | `ruoyi-backend/ruoyi-admin/src/main/java/com/ruoyi/web/controller/activiti/FlowDesignController.java` |
+| 流程设计Controller | `ruoyi-backend/ruoyi-activiti/src/main/java/com/ruoyi/activiti/controller/FlowDesignController.java` |
 | ProcessModel（JSON模型） | `ruoyi-backend/ruoyi-activiti/src/main/java/com/lowflow/pojo/ProcessModel.java` |
 | Node递归转换基类 | `ruoyi-backend/ruoyi-activiti/src/main/java/com/lowflow/pojo/node/Node.java` |
 | 审批节点转换 | `ruoyi-backend/ruoyi-activiti/src/main/java/com/lowflow/pojo/node/ApprovalNode.java` |

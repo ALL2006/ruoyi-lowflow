@@ -33,7 +33,7 @@ ruoyi-backend/
 ## 核心Controller — 工作流相关
 
 ### FlowDesignController — 流程设计CRUD
-- **路径**: `ruoyi-admin/src/main/java/com/ruoyi/web/controller/activiti/FlowDesignController.java`
+- **路径**: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/controller/FlowDesignController.java`
 - **映射**: `/activiti/design`
 - **方法**:
   - `GET /list` — 列出所有流程设计
@@ -43,7 +43,7 @@ ruoyi-backend/
   - `DELETE /{id}` — 删除设计
 
 ### TaskController — 任务管理
-- **路径**: `ruoyi-admin/.../activiti/TaskController.java`
+- **路径**: `ruoyi-activiti/.../controller/TaskController.java`
 - **映射**: `/task`
 - **方法**:
   - `GET /` — 获取当前用户任务列表
@@ -51,7 +51,7 @@ ruoyi-backend/
   - `POST /formDataSave/{taskID}` — 保存任务表单数据
 
 ### ProcessDefinitionController — 流程定义管理
-- **路径**: `ruoyi-admin/.../activiti/ProcessDefinitionController.java`
+- **路径**: `ruoyi-activiti/.../controller/ProcessDefinitionController.java`
 - **映射**: `/processDefinition`
 - **方法**:
   - `GET /list` — 列出流程定义
@@ -62,13 +62,13 @@ ruoyi-backend/
   - `GET /getProcessDefineXML` — 获取BPMN XML
 
 ### ActivitiHistoryController — 流程历史
-- **路径**: `ruoyi-admin/.../activiti/ActivitiHistoryController.java`
+- **路径**: `ruoyi-activiti/.../controller/ActivitiHistoryController.java`
 - **映射**: `/activitiHistory`
 - **方法**:
   - `GET /gethighLine?instanceId=` — 获取流程高亮图
 
 ### HistoryFormDataController — 表单历史
-- **路径**: `ruoyi-admin/.../activiti/HistoryFormDataController.java`
+- **路径**: `ruoyi-activiti/.../controller/HistoryFormDataController.java`
 - **映射**: `/historyFromData`
 - **方法**:
   - `GET /ByInstanceId/{instanceId}` — 按实例查表单历史

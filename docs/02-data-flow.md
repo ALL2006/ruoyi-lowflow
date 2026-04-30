@@ -39,7 +39,7 @@
 |------|------|------------|
 | 数据收集 | `ruoyi-ui/src/views/flow/model-create.vue` | `collectFormData()` |
 | API调用 | `ruoyi-ui/src/api/activiti/flowDesign.js` | `saveDesign(data)` |
-| Controller | `ruoyi-backend/ruoyi-admin/.../FlowDesignController.java` | `save()` :35-45 |
+| Controller | `ruoyi-backend/ruoyi-activiti/.../controller/FlowDesignController.java` | `save()` :35-45 |
 | Service | `ruoyi-backend/ruoyi-activiti/.../ActFlowDesignServiceImpl.java` | `insertActFlowDesign()` |
 | Mapper | `ruoyi-backend/ruoyi-activiti/.../ActFlowDesignMapper.xml` | `insertActFlowDesign` |
 

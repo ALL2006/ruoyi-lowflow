@@ -48,29 +48,26 @@
 | 字段 | Element组件 | vModel绑定 | 说明 |
 |------|------------|-----------|------|
 | 单行文本 | el-input | value | 默认字段 |
-| 多行文本 | el-input type=textarea | value | |
 | 计算器 | el-input-number | value | |
+| 多行文本 | el-input type=textarea | value | |
 | 下拉选择 | el-select | value | |
-| 级联选择 | el-cascader | value | |
 | 单选框组 | el-radio-group | value | |
 | 多选框组 | el-checkbox-group | value | |
 | 开关 | el-switch | value | |
-| 滑块 | el-slider | value | |
-| 时间选择 | el-time-picker | value | |
-| 时间范围 | el-time-picker is-range | value | |
 | 日期选择 | el-date-picker | value | |
 | 日期范围 | el-date-picker type=daterange | value | |
+| 时间选择 | el-time-picker | value | |
+| 时间范围 | el-time-picker is-range | value | |
 | 评分 | el-rate | value | |
-| 颜色选择 | el-color-picker | value | |
-| 上传 | el-upload | value | |
+| 滑块 | el-slider | value | |
+| 用户选择 | flow-user-select | value | 远程数据 |
+| 组织选择 | flow-org-select | value | |
+| 角色选择 | flow-role-select | value | 远程数据 |
 
 ### 4.2 高级字段（14种）
 
 | 字段 | 标签tag | 渲染方式 | 实现状态 |
 |------|---------|---------|---------|
-| 用户选择 | flow-user-select | el-select（远程数据） | ✅ 已实现 |
-| 组织选择 | flow-org-select | el-select | ⚠️ 占位 |
-| 角色选择 | flow-role-select | el-select（远程数据） | ✅ 已实现 |
 | 明细表 | flow-detail-table | 占位div | ⚠️ 占位 |
 | 计算公式 | flow-formula | el-input readonly | ⚠️ 简化实现 |
 | 流水号 | flow-serial-number | el-input readonly | ⚠️ 简化实现 |
@@ -79,9 +76,12 @@
 | 附件上传 | el-upload | el-upload | ✅ 已实现 |
 | 图片上传 | el-upload list-type=picture-card | el-upload | ✅ 已实现 |
 | 网页iframe | flow-iframe | 占位div | ❌ 仅占位 |
-| 分割线 | — | — | ❌ 仅占位 |
+| 分割线 | el-divider | — | ❌ 仅占位 |
 | 关联表单 | flow-related-form | 占位div | ❌ 仅占位 |
-| 自定义表单 | — | — | ❌ 仅占位 |
+| 折叠面板 | el-collapse | — | ❌ 仅占位 |
+| 分栏布局 | el-row | — | ❌ 仅占位 |
+| 卡片 | el-card | — | ❌ 仅占位 |
+| 自定义表单 | flow-custom-form | — | ❌ 仅占位 |
 
 **实现率统计**：16/30 完全实现（53%），6/30 简化实现（20%），8/30 仅占位（27%）
 
@@ -168,12 +168,12 @@ const customTagRenderers = {
 
 ```vue
 <!-- 左栏组件库 -->
-<draggable :list="basicFields" :group="{ name: 'componentsGroup', pull: 'clone', put: false }">
+<draggable :list="basicFields" :group="{ name: 'formGroup', pull: 'clone', put: false }">
   <!-- pull: clone 表示拖出时复制，不移动原件 -->
 </draggable>
 
 <!-- 中栏画布 -->
-<draggable :list="drawingList" :group="{ name: 'componentsGroup', put: true }"
+<draggable :list="drawingList" :group="{ name: 'formGroup', put: true }"
            :clone="cloneItem" @add="addItem">
   <!-- put: true 表示可以接收拖入 -->
 </draggable>
