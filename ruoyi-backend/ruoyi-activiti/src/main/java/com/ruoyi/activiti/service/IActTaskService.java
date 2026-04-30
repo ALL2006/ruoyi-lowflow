@@ -3,6 +3,7 @@ package com.ruoyi.activiti.service;
 import com.github.pagehelper.Page;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
+import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
 import com.ruoyi.common.core.page.PageDomain;
 
 import java.text.ParseException;
@@ -13,6 +14,7 @@ public interface IActTaskService {
     Page<ActTaskDTO> getMyTodoTasks(Integer pageNum, Integer pageSize);
     public List<String>formDataShow(String taskID);
     public int formDataSave(String taskID, List<ActWorkflowFormDataDTO> awfs) throws ParseException;
+    public int approveTask(String taskID, TaskApprovalDTO dto) throws ParseException;
 
     public java.util.Map<String, Object> getStartFormData(String taskID);
 }

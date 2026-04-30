@@ -48,7 +48,7 @@
       <leaveHistoryForm :businessKey="businessKey" v-if="'leave'===definitionKey && !showDynamicForm"/>
 
       <!-- 审批意见表单 -->
-      <h4>审批意见</h4>
+      <h4>审批表单</h4>
       <el-form :model="form" ref="form" label-width="100px" class="demo-dynamic">
         <el-form-item
           v-for="(domain, index) in form.formData"
@@ -67,8 +67,19 @@
         </el-form-item>
       </el-form>
 
+      <h4>审批意见</h4>
+      <el-input
+        type="textarea"
+        v-model="approvalComment"
+        placeholder="请输入审批意见"
+        :rows="3"
+        maxlength="500"
+        show-word-limit
+      />
+
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button type="primary" @click="submitForm('approve')">通 过</el-button>
+        <el-button type="danger" @click="submitForm('reject')">驳 回</el-button>
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
@@ -77,7 +88,7 @@
 
 <script>
 
-  import {listTask, formDataShow, formDataSave, getStartFormData} from "@/api/activiti/task";
+  import {listTask, formDataShow, formDataSave, approveTask, getStartFormData} from "@/api/activiti/task";
   import leaveHistoryForm from "@/views/workflow/leave/leaveHistoryForm";
   import FormRenderer from '@/components/FormRenderer'
 
@@ -105,6 +116,7 @@
         form: {
           formData:[]
         },
+        approvalComment: '',
         rules: {},
         // 动态表单相关
         showDynamicForm: false,
@@ -136,6 +148,7 @@
         this.definitionKey = '';
         this.businessKey = '';
         this.form = { formData: [] };
+        this.approvalComment = '';
         this.showDynamicForm = false;
         this.dynamicFormJson = '';
         this.dynamicFormData = {};
@@ -213,9 +226,13 @@
       },
 
       /** 提交按钮 */
-      submitForm() {
-        formDataSave(this.id, this.form.formData).then(response => {
-          this.msgSuccess("审批成功");
+      submitForm(action) {
+        approveTask(this.id, {
+          comment: this.approvalComment,
+          action: action,
+          formData: this.form.formData
+        }).then(response => {
+          this.msgSuccess(action === 'approve' ? '审批通过' : '已驳回');
           this.open = false;
           this.getList();
         });

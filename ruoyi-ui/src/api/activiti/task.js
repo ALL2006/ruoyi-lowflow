@@ -26,6 +26,15 @@ export function formDataSave(taskID,data) {
   })
 }
 
+// 审批任务（带意见）
+export function approveTask(taskID, data) {
+  return request({
+    url: '/task/approve/' + taskID,
+    method: 'post',
+    data: data
+  })
+}
+
 // 获取流程发起时的表单数据（动态表单审批用）
 export function getStartFormData(taskID) {
   return request({

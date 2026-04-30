@@ -4,6 +4,7 @@ package com.ruoyi.activiti.controller;
 import com.github.pagehelper.Page;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
+import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -45,6 +46,13 @@ public class TaskController extends BaseController {
     public AjaxResult formDataSave(@PathVariable("taskID") String taskID,
                                    @RequestBody List<ActWorkflowFormDataDTO> formData) throws ParseException {
         return toAjax(actTaskService.formDataSave(taskID, formData));
+    }
+
+    @PreAuthorize("@ss.hasPermi('task:edit')")
+    @PostMapping(value = "/approve/{taskID}")
+    public AjaxResult approveTask(@PathVariable("taskID") String taskID,
+                                  @RequestBody TaskApprovalDTO dto) throws ParseException {
+        return toAjax(actTaskService.approveTask(taskID, dto));
     }
 
     @PreAuthorize("@ss.hasPermi('task:list')")

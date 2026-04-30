@@ -5,6 +5,7 @@ import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
+import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
@@ -154,5 +155,53 @@ public class ActTaskServiceImpl implements IActTaskService {
         result.put("processName", pi.getName());
         result.put("businessKey", businessKey);
         return result;
+    }
+
+    @Override
+    public int approveTask(String taskID, TaskApprovalDTO dto) throws ParseException {
+        org.activiti.engine.task.Task task = taskService.createTaskQuery().taskId(taskID).singleResult();
+        if (task == null) throw new RuntimeException("任务不存在: " + taskID);
+
+        ProcessInstance processInstance = runtimeService.createProcessInstanceQuery()
+                .processInstanceId(task.getProcessInstanceId()).singleResult();
+
+        // 保存审批意见到Activiti流程历史
+        if (StringUtils.isNotEmpty(dto.getComment())) {
+            Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
+            taskService.addComment(taskID, task.getProcessInstanceId(), dto.getComment());
+        }
+
+        // 处理表单数据
+        List<ActWorkflowFormDataDTO> awfs = dto.getFormData();
+        if (awfs == null) awfs = new ArrayList<>();
+
+        Boolean hasVariables = false;
+        HashMap<String, Object> variables = new HashMap<>();
+        List<ActWorkflowFormData> acwfds = new ArrayList<>();
+        for (ActWorkflowFormDataDTO awf : awfs) {
+            ActWorkflowFormData actWorkflowFormData = new ActWorkflowFormData(processInstance.getBusinessKey(), awf, task);
+            acwfds.add(actWorkflowFormData);
+            if (!"f".equals(awf.getControlIsParam())) {
+                variables.put(awf.getControlId(), awf.getControlValue());
+                hasVariables = true;
+            }
+        }
+
+        if (task.getAssignee() == null) {
+            taskService.claim(taskID, SecurityUtils.getUsername());
+        }
+
+        // 驳回时设置流程变量
+        if ("reject".equals(dto.getAction())) {
+            variables.put("approved", false);
+            hasVariables = true;
+        }
+
+        taskService.complete(taskID, hasVariables ? variables : null);
+
+        if (acwfds.isEmpty()) {
+            return 1;
+        }
+        return actWorkflowFormDataService.insertActWorkflowFormDatas(acwfds);
     }
 }
