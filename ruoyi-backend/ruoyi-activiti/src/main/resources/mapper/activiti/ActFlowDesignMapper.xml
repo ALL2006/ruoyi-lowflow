@@ -5,26 +5,36 @@
 <mapper namespace="com.ruoyi.activiti.mapper.ActFlowDesignMapper">
 
     <resultMap type="com.ruoyi.activiti.domain.ActFlowDesign" id="ActFlowDesignResult">
-        <result property="id"          column="id"/>
-        <result property="code"        column="code"/>
-        <result property="name"        column="name"/>
-        <result property="icon"        column="icon"/>
-        <result property="processJson" column="process_json"/>
-        <result property="enable"      column="enable"/>
-        <result property="version"     column="version"/>
-        <result property="sort"        column="sort"/>
-        <result property="groupId"     column="group_id"/>
-        <result property="remark"      column="remark"/>
-        <result property="createBy"    column="create_by"/>
-        <result property="createTime"  column="create_time"/>
-        <result property="updateBy"    column="update_by"/>
-        <result property="updateTime"  column="update_time"/>
-        <result property="delFlag"     column="del_flag"/>
+        <result property="id"               column="id"/>
+        <result property="code"             column="code"/>
+        <result property="name"             column="name"/>
+        <result property="icon"             column="icon"/>
+        <result property="iconColor"        column="icon_color"/>
+        <result property="processJson"      column="process_json"/>
+        <result property="formJson"         column="form_json"/>
+        <result property="enable"           column="enable"/>
+        <result property="version"          column="version"/>
+        <result property="sort"             column="sort"/>
+        <result property="groupId"          column="group_id"/>
+        <result property="admins"           column="admins"/>
+        <result property="remark"           column="remark"/>
+        <result property="withdrawEnabled"  column="withdraw_enabled"/>
+        <result property="withdrawDays"     column="withdraw_days"/>
+        <result property="titleType"        column="title_type"/>
+        <result property="titleExpression"  column="title_expression"/>
+        <result property="printEnabled"     column="print_enabled"/>
+        <result property="duplicateHandler" column="duplicate_handler"/>
+        <result property="createBy"         column="create_by"/>
+        <result property="createTime"       column="create_time"/>
+        <result property="updateBy"         column="update_by"/>
+        <result property="updateTime"       column="update_time"/>
+        <result property="delFlag"          column="del_flag"/>
     </resultMap>
 
     <sql id="selectActFlowDesignVo">
-        select id, code, name, icon, process_json, enable, version, sort, group_id,
-               remark, create_by, create_time, update_by, update_time, del_flag
+        select id, code, name, icon, icon_color, process_json, form_json, enable, version, sort,
+               group_id, admins, remark, withdraw_enabled, withdraw_days, title_type, title_expression,
+               print_enabled, duplicate_handler, create_by, create_time, update_by, update_time, del_flag
         from act_flow_design
     </sql>
 
@@ -56,12 +66,21 @@
             <if test="code != null">code,</if>
             <if test="name != null">name,</if>
             <if test="icon != null">icon,</if>
+            <if test="iconColor != null">icon_color,</if>
             <if test="processJson != null">process_json,</if>
+            <if test="formJson != null">form_json,</if>
             <if test="enable != null">enable,</if>
             <if test="version != null">version,</if>
             <if test="sort != null">sort,</if>
             <if test="groupId != null">group_id,</if>
+            <if test="admins != null">admins,</if>
             <if test="remark != null">remark,</if>
+            <if test="withdrawEnabled != null">withdraw_enabled,</if>
+            <if test="withdrawDays != null">withdraw_days,</if>
+            <if test="titleType != null">title_type,</if>
+            <if test="titleExpression != null">title_expression,</if>
+            <if test="printEnabled != null">print_enabled,</if>
+            <if test="duplicateHandler != null">duplicate_handler,</if>
             <if test="createBy != null">create_by,</if>
             <if test="createTime != null">create_time,</if>
         </trim>
@@ -69,12 +88,21 @@
             <if test="code != null">#{code},</if>
             <if test="name != null">#{name},</if>
             <if test="icon != null">#{icon},</if>
+            <if test="iconColor != null">#{iconColor},</if>
             <if test="processJson != null">#{processJson},</if>
+            <if test="formJson != null">#{formJson},</if>
             <if test="enable != null">#{enable},</if>
             <if test="version != null">#{version},</if>
             <if test="sort != null">#{sort},</if>
             <if test="groupId != null">#{groupId},</if>
+            <if test="admins != null">#{admins},</if>
             <if test="remark != null">#{remark},</if>
+            <if test="withdrawEnabled != null">#{withdrawEnabled},</if>
+            <if test="withdrawDays != null">#{withdrawDays},</if>
+            <if test="titleType != null">#{titleType},</if>
+            <if test="titleExpression != null">#{titleExpression},</if>
+            <if test="printEnabled != null">#{printEnabled},</if>
+            <if test="duplicateHandler != null">#{duplicateHandler},</if>
             <if test="createBy != null">#{createBy},</if>
             <if test="createTime != null">#{createTime},</if>
         </trim>
@@ -86,12 +114,21 @@
             <if test="code != null">code = #{code},</if>
             <if test="name != null">name = #{name},</if>
             <if test="icon != null">icon = #{icon},</if>
+            <if test="iconColor != null">icon_color = #{iconColor},</if>
             <if test="processJson != null">process_json = #{processJson},</if>
+            <if test="formJson != null">form_json = #{formJson},</if>
             <if test="enable != null">enable = #{enable},</if>
             <if test="version != null">version = #{version},</if>
             <if test="sort != null">sort = #{sort},</if>
             <if test="groupId != null">group_id = #{groupId},</if>
+            <if test="admins != null">admins = #{admins},</if>
             <if test="remark != null">remark = #{remark},</if>
+            <if test="withdrawEnabled != null">withdraw_enabled = #{withdrawEnabled},</if>
+            <if test="withdrawDays != null">withdraw_days = #{withdrawDays},</if>
+            <if test="titleType != null">title_type = #{titleType},</if>
+            <if test="titleExpression != null">title_expression = #{titleExpression},</if>
+            <if test="printEnabled != null">print_enabled = #{printEnabled},</if>
+            <if test="duplicateHandler != null">duplicate_handler = #{duplicateHandler},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>

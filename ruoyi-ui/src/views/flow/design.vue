@@ -104,14 +104,10 @@ export default {
       this.handleQuery()
     },
     handleAdd() {
-      this.currentDesign = null
-      this.designerTitle = '新增流程设计'
-      this.designerVisible = true
+      this.$router.push({ path: '/flow/model-create' })
     },
     handleEdit(row) {
-      this.currentDesign = row
-      this.designerTitle = '编辑流程设计 - ' + row.name
-      this.designerVisible = true
+      this.$router.push({ path: '/flow/model-create', query: { id: row.id } })
     },
     handleDeploy(row) {
       this.$confirm('确认部署流程"' + row.name + '"到Activiti引擎？', '提示', {

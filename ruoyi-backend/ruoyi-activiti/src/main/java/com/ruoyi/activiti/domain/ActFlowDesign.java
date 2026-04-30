@@ -16,6 +16,21 @@ public class ActFlowDesign extends BaseEntity {
     private String icon;
     private Integer delFlag;
 
+    // Tab① 基础设置扩展
+    private String iconColor;
+    private String admins;
+
+    // Tab② 表单设计
+    private String formJson;
+
+    // Tab④ 高级设置
+    private Integer withdrawEnabled;
+    private Integer withdrawDays;
+    private Integer titleType;
+    private String titleExpression;
+    private Integer printEnabled;
+    private Integer duplicateHandler;
+
     public Long getId() {
         return id;
     }
@@ -94,5 +109,77 @@ public class ActFlowDesign extends BaseEntity {
 
     public void setDelFlag(Integer delFlag) {
         this.delFlag = delFlag;
+    }
+
+    public String getIconColor() {
+        return iconColor;
+    }
+
+    public void setIconColor(String iconColor) {
+        this.iconColor = iconColor;
+    }
+
+    public String getAdmins() {
+        return admins;
+    }
+
+    public void setAdmins(String admins) {
+        this.admins = admins;
+    }
+
+    public String getFormJson() {
+        return formJson;
+    }
+
+    public void setFormJson(String formJson) {
+        this.formJson = formJson;
+    }
+
+    public Integer getWithdrawEnabled() {
+        return withdrawEnabled;
+    }
+
+    public void setWithdrawEnabled(Integer withdrawEnabled) {
+        this.withdrawEnabled = withdrawEnabled;
+    }
+
+    public Integer getWithdrawDays() {
+        return withdrawDays;
+    }
+
+    public void setWithdrawDays(Integer withdrawDays) {
+        this.withdrawDays = withdrawDays;
+    }
+
+    public Integer getTitleType() {
+        return titleType;
+    }
+
+    public void setTitleType(Integer titleType) {
+        this.titleType = titleType;
+    }
+
+    public String getTitleExpression() {
+        return titleExpression;
+    }
+
+    public void setTitleExpression(String titleExpression) {
+        this.titleExpression = titleExpression;
+    }
+
+    public Integer getPrintEnabled() {
+        return printEnabled;
+    }
+
+    public void setPrintEnabled(Integer printEnabled) {
+        this.printEnabled = printEnabled;
+    }
+
+    public Integer getDuplicateHandler() {
+        return duplicateHandler;
+    }
+
+    public void setDuplicateHandler(Integer duplicateHandler) {
+        this.duplicateHandler = duplicateHandler;
     }
 }
