@@ -40,7 +40,8 @@ public class ApprovalNode extends AssigneeNode {
     private List<NodeListener> taskListeners;
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
+        checkDepth(depth);
         ArrayList<FlowElement> elements = new ArrayList<>();
         // 用户节点
         UserTask userTask = new UserTask();
@@ -86,7 +87,7 @@ public class ApprovalNode extends AssigneeNode {
         // 下一个节点
         if (Objects.nonNull(next)) {
             next.setBranchId(this.getBranchId());
-            List<FlowElement> flowElements = next.convert();
+            List<FlowElement> flowElements = next.convert(depth + 1);
             elements.addAll(flowElements);
         }
         return elements;

@@ -20,7 +20,7 @@ public class ParallelNode extends BranchNode {
     private String name;
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
         // 待添加
         return null;
     }

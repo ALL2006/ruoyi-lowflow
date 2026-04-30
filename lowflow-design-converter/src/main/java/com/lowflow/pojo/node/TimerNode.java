@@ -19,7 +19,8 @@ public class TimerNode extends Node {
     private String timeDate;
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
+        checkDepth(depth);
         ArrayList<FlowElement> elements = new ArrayList<>();
         // 计时器节点
         IntermediateCatchEvent intermediateCatchEvent = new IntermediateCatchEvent();
@@ -46,7 +47,7 @@ public class TimerNode extends Node {
         // 下一个节点
         if (Objects.nonNull(next)) {
             next.setBranchId(this.getBranchId());
-            List<FlowElement> flowElements = next.convert();
+            List<FlowElement> flowElements = next.convert(depth + 1);
             elements.addAll(flowElements);
         }
         return elements;

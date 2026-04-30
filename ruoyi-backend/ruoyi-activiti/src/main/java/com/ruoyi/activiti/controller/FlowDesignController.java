@@ -2,11 +2,14 @@ package com.ruoyi.activiti.controller;
 
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.service.IActFlowDesignService;
+import com.ruoyi.activiti.util.XssCleanUtil;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/activiti/design")
 public class FlowDesignController extends BaseController {
+    private static final Logger log = LoggerFactory.getLogger(FlowDesignController.class);
 
     @Autowired
     private IActFlowDesignService actFlowDesignService;
@@ -38,6 +42,8 @@ public class FlowDesignController extends BaseController {
     @Log(title = "保存流程设计", businessType = BusinessType.INSERT)
     @PostMapping("/save")
     public AjaxResult save(@RequestBody ActFlowDesign actFlowDesign) {
+        actFlowDesign.setProcessJson(XssCleanUtil.clean(actFlowDesign.getProcessJson()));
+        actFlowDesign.setFormJson(XssCleanUtil.clean(actFlowDesign.getFormJson()));
         if (actFlowDesign.getId() != null) {
             return toAjax(actFlowDesignService.updateActFlowDesign(actFlowDesign));
         }
@@ -65,7 +71,12 @@ public class FlowDesignController extends BaseController {
         } catch (Exception e) {
             Throwable root = e;
             while (root.getCause() != null) root = root.getCause();
-            return AjaxResult.error("部署失败: " + root.getClass().getName() + ": " + root.getMessage());
+            log.error("部署失败, designId={}", id, e);
+            String msg = root.getMessage();
+            if (msg != null && msg.length() > 200) {
+                msg = msg.substring(0, 200) + "...";
+            }
+            return AjaxResult.error("部署失败: " + msg);
         }
     }
 

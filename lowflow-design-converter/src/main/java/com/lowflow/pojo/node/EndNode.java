@@ -21,7 +21,7 @@ import java.util.List;
 public class EndNode extends Node {
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
         ArrayList<FlowElement> elements = new ArrayList<>();
         // 结束节点
         EndEvent endEvent = new EndEvent();

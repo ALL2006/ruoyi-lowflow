@@ -26,7 +26,8 @@ public class ExclusiveNode extends BranchNode {
 
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
+        checkDepth(depth);
         ArrayList<FlowElement> elements = new ArrayList<>();
         // 分支网关
         ExclusiveGateway exclusiveGateway = new ExclusiveGateway();
@@ -60,7 +61,7 @@ public class ExclusiveNode extends BranchNode {
 
             // 转换汇聚链（cc → end等）
             next.setBranchId(this.getBranchId());
-            elements.addAll(next.convert());
+            elements.addAll(next.convert(depth + 1));
         } else {
             convergeTargetId = this.getBranchId();
         }
@@ -76,7 +77,7 @@ public class ExclusiveNode extends BranchNode {
                 if (this.getNext() != null) {
                     removeBranchEndNodes(branch);
                 }
-                elements.addAll(branch.convert());
+                elements.addAll(branch.convert(depth + 1));
             }
         }
         return elements;

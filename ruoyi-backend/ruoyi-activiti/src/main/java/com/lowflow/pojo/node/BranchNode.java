@@ -17,6 +17,6 @@ import java.util.List;
 public abstract class BranchNode extends Node {
     private List<ConditionNode> branches;
 
-    public abstract List<FlowElement> convert();
+    public abstract List<FlowElement> convert(int depth);
 
 }

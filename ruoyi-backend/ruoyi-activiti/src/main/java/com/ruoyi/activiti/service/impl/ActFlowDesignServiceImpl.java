@@ -5,6 +5,7 @@ import com.lowflow.pojo.ProcessModel;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActFlowDesignService;
+import com.ruoyi.activiti.util.XssCleanUtil;
 import com.ruoyi.common.utils.SecurityUtils;
 import org.activiti.bpmn.model.BpmnModel;
 import org.activiti.engine.RepositoryService;
@@ -77,7 +78,8 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
             throw new RuntimeException("流程设计不存在");
         }
         try {
-            ProcessModel processModel = objectMapper.readValue(design.getProcessJson(), ProcessModel.class);
+            String processJson = XssCleanUtil.clean(design.getProcessJson());
+            ProcessModel processModel = objectMapper.readValue(processJson, ProcessModel.class);
             if (processModel.getCode() == null) {
                 processModel.setCode(design.getCode());
             }
@@ -102,7 +104,7 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
             } catch (Exception ex) {
                 Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                 log.error("convertToXML失败", ex);
-                throw new RuntimeException("convertToXML失败: " + cause.getClass().getName() + ": " + cause.getMessage(), ex);
+                throw new RuntimeException("convertToXML失败: " + cause.getMessage(), ex);
             }
             String xmlString = new String(xmlBytes, "UTF-8");
             Deployment deployment = repositoryService.createDeployment()

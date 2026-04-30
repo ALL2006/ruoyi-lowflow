@@ -40,6 +40,7 @@ import java.util.stream.Collectors;
 })
 public abstract class Node implements Serializable {
     private static final long serialVersionUID = 132324315232123L;
+    private static final int MAX_DEPTH = 50;
     // 节点id
     private String id;
     // 父节点id
@@ -57,7 +58,17 @@ public abstract class Node implements Serializable {
     @JsonIgnore
     private String branchId;
 
-    public abstract List<FlowElement> convert();
+    public List<FlowElement> convert() {
+        return convert(0);
+    }
+
+    public abstract List<FlowElement> convert(int depth);
+
+    protected void checkDepth(int depth) {
+        if (depth > MAX_DEPTH) {
+            throw new RuntimeException("流程嵌套层级过深，超过" + MAX_DEPTH + "层限制");
+        }
+    }
 
     public List<ActivitiListener> buidEventListener() {
         if (!CollectionUtils.isEmpty(this.executionListeners)) {

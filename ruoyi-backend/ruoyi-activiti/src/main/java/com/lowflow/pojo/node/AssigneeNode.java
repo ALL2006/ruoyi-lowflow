@@ -28,5 +28,5 @@ public abstract class AssigneeNode extends Node {
     private Boolean choice;
     // 发起人自己
     private Boolean self;
-    public abstract List<FlowElement> convert();
+    public abstract List<FlowElement> convert(int depth);
 }

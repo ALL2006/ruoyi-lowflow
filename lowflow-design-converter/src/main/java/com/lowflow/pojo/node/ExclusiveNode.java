@@ -25,7 +25,8 @@ public class ExclusiveNode extends BranchNode {
 
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
+        checkDepth(depth);
         ArrayList<FlowElement> elements = new ArrayList<>();
         // 独占分支
         ExclusiveGateway exclusiveGateway = new ExclusiveGateway();
@@ -44,14 +45,14 @@ public class ExclusiveNode extends BranchNode {
             for (Node next : branches) {
                 String branchId = Optional.ofNullable(this.getNext()).map(Node::getId).orElse(this.getBranchId());
                 next.setBranchId(branchId);
-                elements.addAll(next.convert());
+                elements.addAll(next.convert(depth + 1));
             }
         }
         // 下一个节点
         Node next = this.getNext();
         if (Objects.nonNull(next)) {
             next.setBranchId(this.getBranchId());
-            List<FlowElement> flowElements = next.convert();
+            List<FlowElement> flowElements = next.convert(depth + 1);
             elements.addAll(flowElements);
         }
         return elements;

@@ -25,7 +25,8 @@ public class StartNode extends Node {
     private List<FormProperty> formProperties = new ArrayList<>();
 
     @Override
-    public List<FlowElement> convert() {
+    public List<FlowElement> convert(int depth) {
+        checkDepth(depth);
         ArrayList<FlowElement> elements = new ArrayList<>();
         // 开始节点
         StartEvent startEvent = new StartEvent();
@@ -39,7 +40,7 @@ public class StartNode extends Node {
         elements.add(sequenceFlow);
         // 下一个节点
         if (Objects.nonNull(next)) {
-            List<FlowElement> flowElements = next.convert();
+            List<FlowElement> flowElements = next.convert(depth + 1);
             elements.addAll(flowElements);
         }
         return elements;
