@@ -12,6 +12,7 @@ import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
 import org.activiti.api.task.runtime.TaskRuntime;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.text.ParseException;
@@ -28,8 +29,8 @@ public class TaskController extends BaseController {
     private IActTaskService actTaskService;
 
 
-
     //获取我的代办任务
+    @PreAuthorize("@ss.hasPermi('task:list')")
     @GetMapping(value = "/list")
     public TableDataInfo getTasks() {
         PageDomain pageDomain = TableSupport.buildPageRequest();
@@ -41,6 +42,7 @@ public class TaskController extends BaseController {
 
 
     //渲染表单
+    @PreAuthorize("@ss.hasPermi('task:edit')")
     @GetMapping(value = "/formDataShow/{taskID}")
     public AjaxResult formDataShow(@PathVariable("taskID") String taskID) {
 
@@ -48,11 +50,19 @@ public class TaskController extends BaseController {
     }
 
     //保存表单
+    @PreAuthorize("@ss.hasPermi('task:edit')")
     @PostMapping(value = "/formDataSave/{taskID}")
     public AjaxResult formDataSave(@PathVariable("taskID") String taskID,
                                    @RequestBody   List<ActWorkflowFormDataDTO> formData ) throws ParseException {
         return toAjax(actTaskService.formDataSave(taskID, formData));
 
+    }
+
+    //获取流程发起时的表单数据（动态表单审批用）
+    @PreAuthorize("@ss.hasPermi('task:list')")
+    @GetMapping(value = "/startFormData/{taskID}")
+    public AjaxResult getStartFormData(@PathVariable("taskID") String taskID) {
+        return AjaxResult.success(actTaskService.getStartFormData(taskID));
     }
 
 }

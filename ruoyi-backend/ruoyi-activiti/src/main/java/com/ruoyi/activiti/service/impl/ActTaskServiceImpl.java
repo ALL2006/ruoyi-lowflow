@@ -3,9 +3,11 @@
 package com.ruoyi.activiti.service.impl;
 
 import com.github.pagehelper.Page;
+import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
+import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.common.core.page.PageDomain;
@@ -21,10 +23,7 @@ import org.activiti.engine.runtime.ProcessInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.text.ParseException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,6 +38,9 @@ public class ActTaskServiceImpl implements IActTaskService {
     private RuntimeService runtimeService;
     @Autowired
     private IActWorkflowFormDataService actWorkflowFormDataService;
+
+    @Autowired
+    private ActFlowDesignMapper actFlowDesignMapper;
 
 
     @Override
@@ -121,5 +123,26 @@ public class ActTaskServiceImpl implements IActTaskService {
 
         //写入数据库
         return actWorkflowFormDataService.insertActWorkflowFormDatas(acwfds);
+    }
+
+    @Override
+    public Map<String, Object> getStartFormData(String taskID) {
+        Task task = taskRuntime.task(taskID);
+        ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                .processInstanceId(task.getProcessInstanceId()).singleResult();
+
+        String businessKey = pi.getBusinessKey();
+        List<ActWorkflowFormData> formDataList = actWorkflowFormDataService
+                .selectActWorkflowFormDataByBusinessKey(businessKey);
+
+        String processKey = pi.getProcessDefinitionKey();
+        ActFlowDesign design = actFlowDesignMapper.selectActFlowDesignByCode(processKey);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("formJson", design != null ? design.getFormJson() : null);
+        result.put("formData", formDataList);
+        result.put("processName", pi.getName());
+        result.put("businessKey", businessKey);
+        return result;
     }
 }

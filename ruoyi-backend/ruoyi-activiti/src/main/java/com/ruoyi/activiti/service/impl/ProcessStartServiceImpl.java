@@ -1,0 +1,253 @@
+package com.ruoyi.activiti.service.impl;
+
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.ruoyi.activiti.domain.ActFlowDesign;
+import com.ruoyi.activiti.domain.ActWorkflowFormData;
+import com.ruoyi.activiti.domain.dto.StartProcessDTO;
+import com.ruoyi.activiti.domain.vo.DeployedProcessVO;
+import com.ruoyi.activiti.domain.vo.MyApplicationVO;
+import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
+import com.ruoyi.activiti.service.IActWorkflowFormDataService;
+import com.ruoyi.activiti.service.IProcessStartService;
+import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.StringUtils;
+import org.activiti.api.process.model.ProcessInstance;
+import org.activiti.api.process.model.builders.ProcessPayloadBuilder;
+import org.activiti.api.process.runtime.ProcessRuntime;
+import org.activiti.engine.HistoryService;
+import org.activiti.engine.RepositoryService;
+import org.activiti.engine.RuntimeService;
+import org.activiti.engine.TaskService;
+import org.activiti.engine.history.HistoricProcessInstance;
+import org.activiti.engine.repository.ProcessDefinition;
+import org.activiti.engine.task.Task;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class ProcessStartServiceImpl implements IProcessStartService {
+
+    private static final Logger log = LoggerFactory.getLogger(ProcessStartServiceImpl.class);
+
+    @Autowired
+    private ActFlowDesignMapper actFlowDesignMapper;
+
+    @Autowired
+    private RepositoryService repositoryService;
+
+    @Autowired
+    private ProcessRuntime processRuntime;
+
+    @Autowired
+    private RuntimeService runtimeService;
+
+    @Autowired
+    private HistoryService historyService;
+
+    @Autowired
+    private TaskService taskService;
+
+    @Autowired
+    private IActWorkflowFormDataService actWorkflowFormDataService;
+
+    @Override
+    public List<DeployedProcessVO> listDeployableProcesses() {
+        ActFlowDesign query = new ActFlowDesign();
+        query.setEnable(1);
+        List<ActFlowDesign> designs = actFlowDesignMapper.selectActFlowDesignList(query);
+
+        List<DeployedProcessVO> result = new ArrayList<>();
+        for (ActFlowDesign design : designs) {
+            if (StringUtils.isEmpty(design.getFormJson()) || StringUtils.isEmpty(design.getProcessJson())) {
+                continue;
+            }
+            ProcessDefinition pd = repositoryService.createProcessDefinitionQuery()
+                    .processDefinitionKey(design.getCode())
+                    .latestVersion()
+                    .singleResult();
+            if (pd == null) {
+                continue;
+            }
+            DeployedProcessVO vo = new DeployedProcessVO();
+            vo.setDesignId(design.getId());
+            vo.setProcessDefinitionKey(design.getCode());
+            vo.setProcessName(design.getName());
+            vo.setIcon(design.getIcon());
+            vo.setIconColor(design.getIconColor());
+            vo.setGroupId(design.getGroupId());
+            vo.setFormJson(design.getFormJson());
+            vo.setRemark(design.getRemark());
+            vo.setVersion(design.getVersion());
+            result.add(vo);
+        }
+        return result;
+    }
+
+    @Override
+    public String startProcess(StartProcessDTO dto) {
+        String key = dto.getProcessDefinitionKey();
+        ActFlowDesign design = actFlowDesignMapper.selectActFlowDesignByCode(key);
+        if (design == null || design.getEnable() == null || design.getEnable() != 1) {
+            throw new RuntimeException("流程不存在或未启用: " + key);
+        }
+
+        String businessKey = UUID.randomUUID().toString();
+        String processName = StringUtils.isNotEmpty(dto.getProcessName()) ? dto.getProcessName() : design.getName();
+
+        ProcessInstance processInstance = processRuntime.start(ProcessPayloadBuilder
+                .start()
+                .withProcessDefinitionKey(key)
+                .withName(processName)
+                .withBusinessKey(businessKey)
+                .build());
+
+        saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
+
+        return businessKey;
+    }
+
+    private void saveStartFormData(String businessKey, String formJsonStr, Map<String, Object> formData) {
+        if (StringUtils.isEmpty(formJsonStr) || formData == null || formData.isEmpty()) {
+            return;
+        }
+
+        Map<String, String> fieldLabelMap = new HashMap<>();
+        try {
+            JSONObject formJson = JSON.parseObject(formJsonStr);
+            JSONArray drawingList = formJson.getJSONArray("drawingList");
+            if (drawingList != null) {
+                extractFieldLabels(drawingList, fieldLabelMap);
+            }
+        } catch (Exception e) {
+            log.warn("解析formJson失败: {}", e.getMessage());
+        }
+
+        List<ActWorkflowFormData> formDataList = new ArrayList<>();
+        for (Map.Entry<String, Object> entry : formData.entrySet()) {
+            ActWorkflowFormData fd = new ActWorkflowFormData();
+            fd.setBusinessKey(businessKey);
+            fd.setFormKey("start");
+            fd.setControlId(entry.getKey());
+            fd.setControlName(fieldLabelMap.getOrDefault(entry.getKey(), entry.getKey()));
+            fd.setControlValue(entry.getValue() != null ? String.valueOf(entry.getValue()) : "");
+            fd.setTaskNodeName("提交申请");
+            fd.setCreateBy(SecurityUtils.getUsername());
+            fd.setCreateTime(DateUtils.getNowDate());
+            formDataList.add(fd);
+        }
+
+        if (!formDataList.isEmpty()) {
+            actWorkflowFormDataService.insertActWorkflowFormDatas(formDataList);
+        }
+    }
+
+    private void extractFieldLabels(JSONArray drawingList, Map<String, String> fieldLabelMap) {
+        for (int i = 0; i < drawingList.size(); i++) {
+            JSONObject item = drawingList.getJSONObject(i);
+            String vModel = item.getString("vModel");
+            String label = item.getString("label");
+            if (StringUtils.isNotEmpty(vModel) && StringUtils.isNotEmpty(label)) {
+                fieldLabelMap.put(vModel, label);
+            }
+            JSONArray children = item.getJSONArray("children");
+            if (children != null) {
+                extractFieldLabels(children, fieldLabelMap);
+            }
+        }
+    }
+
+    @Override
+    public List<MyApplicationVO> myApplications(String processName, String status) {
+        String username = SecurityUtils.getUsername();
+        List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
+                .startedBy(username)
+                .orderByStartTime().desc()
+                .list();
+
+        Map<String, ActFlowDesign> designCache = new HashMap<>();
+        List<MyApplicationVO> result = new ArrayList<>();
+        for (HistoricProcessInstance hpi : instances) {
+            String key = hpi.getProcessDefinitionKey();
+            ActFlowDesign design = designCache.computeIfAbsent(key, k -> actFlowDesignMapper.selectActFlowDesignByCode(k));
+
+            if (StringUtils.isNotEmpty(processName)) {
+                String name = design != null ? design.getName() : key;
+                if (!name.contains(processName)) {
+                    continue;
+                }
+            }
+
+            String instanceStatus;
+            if (hpi.getEndTime() != null) {
+                instanceStatus = "completed";
+            } else {
+                instanceStatus = "running";
+            }
+
+            if (StringUtils.isNotEmpty(status) && !status.equals(instanceStatus)) {
+                continue;
+            }
+
+            MyApplicationVO vo = new MyApplicationVO();
+            vo.setProcessInstanceId(hpi.getId());
+            vo.setProcessDefinitionKey(key);
+            vo.setProcessName(design != null ? design.getName() : key);
+            vo.setBusinessKey(hpi.getBusinessKey());
+            vo.setStartTime(hpi.getStartTime() != null ? DateUtils.parseDateToStr("yyyy-MM-dd HH:mm:ss", hpi.getStartTime()) : "");
+            vo.setEndTime(hpi.getEndTime() != null ? DateUtils.parseDateToStr("yyyy-MM-dd HH:mm:ss", hpi.getEndTime()) : null);
+            vo.setStatus(instanceStatus);
+
+            if ("running".equals(instanceStatus)) {
+                List<Task> tasks = taskService.createTaskQuery().processInstanceId(hpi.getId()).list();
+                if (!tasks.isEmpty()) {
+                    vo.setCurrentTaskName(tasks.stream().map(Task::getName).collect(Collectors.joining(", ")));
+                }
+            }
+
+            if (design != null) {
+                vo.setIcon(design.getIcon());
+                vo.setIconColor(design.getIconColor());
+            }
+
+            result.add(vo);
+        }
+        return result;
+    }
+
+    @Override
+    public Map<String, Object> getFormDataByBusinessKey(String businessKey) {
+        List<ActWorkflowFormData> formDataList = actWorkflowFormDataService.selectActWorkflowFormDataByBusinessKey(businessKey);
+        String formJson = null;
+        String processName = null;
+
+        if (!formDataList.isEmpty()) {
+            ActWorkflowFormData first = formDataList.get(0);
+            List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
+                    .processInstanceBusinessKey(businessKey)
+                    .list();
+            if (!instances.isEmpty()) {
+                String key = instances.get(0).getProcessDefinitionKey();
+                ActFlowDesign design = actFlowDesignMapper.selectActFlowDesignByCode(key);
+                if (design != null) {
+                    formJson = design.getFormJson();
+                    processName = design.getName();
+                }
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("formJson", formJson);
+        result.put("formData", formDataList);
+        result.put("processName", processName);
+        result.put("businessKey", businessKey);
+        return result;
+    }
+}

@@ -12,4 +12,6 @@ public interface IActTaskService {
     public Page<ActTaskDTO> selectProcessDefinitionList(PageDomain pageDomain);
     public List<String>formDataShow(String taskID);
     public int formDataSave(String taskID, List<ActWorkflowFormDataDTO> awfs) throws ParseException;
+
+    public java.util.Map<String, Object> getStartFormData(String taskID);
 }
