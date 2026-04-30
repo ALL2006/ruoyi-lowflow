@@ -130,8 +130,15 @@ public class ProcessDefinitionServiceImpl implements IProcessDefinitionService {
                     .addZipInputStream(zip)
                     .deploy();
         } else {
+            // 校验BPMN文件内容
+            byte[] fileBytes = file.getBytes();
+            String content = new String(fileBytes, java.nio.charset.StandardCharsets.UTF_8);
+            if (!content.contains("http://www.omg.org/spec/BPMN/20100524")
+                    && !content.contains("http://www.omg.org/spec/BPMN")) {
+                throw new RuntimeException("非法的BPMN文件格式");
+            }
             repositoryService.createDeployment()//初始化流程
-                    .addInputStream(fileName, fileInputStream)
+                    .addBytes(fileName, fileBytes)
                     .deploy();
         }
     }
@@ -162,14 +169,14 @@ public class ProcessDefinitionServiceImpl implements IProcessDefinitionService {
 
     @Override
     public void getProcessDefineXML(HttpServletResponse response, String deploymentId, String resourceName) throws IOException {
-        InputStream inputStream = repositoryService.getResourceAsStream(deploymentId, resourceName);
-        int count = inputStream.available();
-        byte[] bytes = new byte[count];
         response.setContentType("text/xml");
-        OutputStream outputStream = response.getOutputStream();
-        while (inputStream.read(bytes) != -1) {
-            outputStream.write(bytes);
+        try (InputStream inputStream = repositoryService.getResourceAsStream(deploymentId, resourceName);
+             OutputStream outputStream = response.getOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int len;
+            while ((len = inputStream.read(buffer)) != -1) {
+                outputStream.write(buffer, 0, len);
+            }
         }
-        inputStream.close();
     }
 }

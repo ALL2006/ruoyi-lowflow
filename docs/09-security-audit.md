@@ -19,7 +19,8 @@
 | 影响 | 攻击者通过反编译或配置泄露获取密钥后，可伪造任意用户的JWT Token |
 | 严重度 | 高危 |
 | CVSS | 9.1 |
-| 修复方案 | 使用环境变量 `${JWT_SECRET}` 注入，生成至少64字符的随机密钥 |
+| 状态 | ✅ 已修复（2026-04-30） |
+| 修复内容 | 改为 `${JWT_SECRET:RuoyiLowflow2026SecretKeyForDevOnly!@#$}`，生产环境通过环境变量覆盖 |
 
 #### SEC-H-02: API接口无权限控制
 
@@ -30,7 +31,8 @@
 | 影响 | 任何已登录用户（包括普通用户）可执行流程设计的管理操作 |
 | 严重度 | 高危 |
 | CVSS | 8.1 |
-| 修复方案 | 为每个接口方法添加权限注解，如 `@PreAuthorize("@ss.hasPermi('flow:design:save')")` |
+| 状态 | ✅ 已修复（2026-04-30） |
+| 修复内容 | 为5个方法分别添加 `@PreAuthorize("@ss.hasPermi('flow:design:list/query/save/deploy/remove')")` |
 
 #### SEC-H-03: Activiti自动建表
 
@@ -41,7 +43,8 @@
 | 影响 | 可能导致生产环境数据库结构被意外修改，造成数据丢失 |
 | 严重度 | 高危 |
 | CVSS | 7.5 |
-| 修复方案 | 生产环境设为 `false`，使用数据库迁移工具管理schema变更 |
+| 状态 | ✅ 已修复（2026-04-30） |
+| 修复内容 | 改为 `database-schema-update: false` |
 
 #### SEC-H-04: UEL表达式注入
 
@@ -52,7 +55,8 @@
 | 影响 | 恶意用户可能注入任意UEL表达式，执行未授权操作 |
 | 严重度 | 高危 |
 | CVSS | 8.6 |
-| 修复方案 | 对字段名做白名单校验（仅允许formJson中定义的vModel值） |
+| 状态 | ✅ 已修复（2026-04-30） |
+| 修复内容 | 添加 `isFieldNameAllowed()` 正则校验（`^[a-zA-Z_][a-zA-Z0-9_]*$`）+ `allowedFields` 白名单支持，非法字段名跳过 |
 
 #### SEC-H-05: postMessage跨域通信风险
 
@@ -63,15 +67,16 @@
 | 影响 | 恶意窗口可监听或发送消息，干扰流程设计器运行 |
 | 严重度 | 高危 |
 | CVSS | 6.5 |
-| 修复方案 | 指定具体的origin `window.location.origin`，并验证接收消息的event.origin |
+| 状态 | ✅ 已修复（2026-04-30） |
+| 修复内容 | 所有 postMessage 改为 `window.location.origin`，message listener 加 `event.origin` 校验 |
 
 ### 2.2 中危（7项）
 
 | 编号 | 问题 | 位置 | 影响 |
 |------|------|------|------|
-| SEC-M-01 | 文件上传仅校验扩展名 | ProcessDefinitionServiceImpl:125 | 可上传恶意BPMN文件 |
+| SEC-M-01 | 文件上传仅校验扩展名 | ProcessDefinitionServiceImpl:125 | ✅ 已修复：加BPMN命名空间校验 |
 | SEC-M-02 | 输入未做XSS过滤 | 全局（processJson/formJson存储和展示） | 存储型XSS风险 |
-| SEC-M-03 | 日志记录过于详细 | application.yml (debug级别) | 可能泄露敏感信息 |
+| SEC-M-03 | 日志记录过于详细 | application.yml (debug级别) | ✅ 已修复：改为warn级别 |
 | SEC-M-04 | 默认密码未修改 | admin/admin123 | 暴力破解风险 |
 | SEC-M-05 | Redis无密码认证 | application.yml | 未授权访问风险 |
 | SEC-M-06 | 异常信息直接暴露给前端 | Controller层 | 信息泄露（堆栈、SQL等） |

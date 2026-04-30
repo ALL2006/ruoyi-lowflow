@@ -4,13 +4,11 @@
 
 ## 修复总览
 
-共发现并修复11项Bug，其中9项已完全修复，1项部分修复，1项未修复。
+共发现并修复14项Bug，全部已修复。
 
 | 统计 | 数量 |
 |------|------|
-| ✅ 已修复 | 9 |
-| ⚠️ 部分修复 | 1 |
-| ❌ 未修复 | 1 |
+| ✅ 已修复 | 14 + 5项安全加固 |
 
 ---
 
@@ -148,50 +146,75 @@ if (code != null && !code.isEmpty() && Character.isDigit(code.charAt(0))) {
 
 ---
 
-## 部分修复（1项）
-
 ### BF-010: ConditionNode conditions空值防护
 
 | 属性 | 详情 |
 |------|------|
 | 严重度 | 中 |
-| 状态 | ⚠️ 部分修复 |
-| 修复位置 | `ruoyi-backend/ruoyi-activiti/.../ConditionNode.java:118` |
-| 影响 | conditions为null时可能NPE |
+| 状态 | ✅ 已修复 |
+| 修复位置 | `ruoyi-backend/ruoyi-activiti/.../ConditionNode.java:116` |
+| 影响 | conditions为null时NPE |
 
-**当前状态**：代码中对conditions列表的处理缺少null检查。当 `getConditions()` 返回null时，`toConditionExpression()` 方法可能抛出NullPointerException。
-
-**待修复**：在调用 `toConditionExpression()` 前添加null检查：
-
-```java
-if (this.getConditions() == null || this.getConditions().isEmpty()) {
-    // 返回默认条件表达式或跳过
-}
-```
+**修复内容**：convert()方法中已添加 `if (this.getConditions() != null)` 检查，null时跳过条件表达式设置，使用默认分支。
 
 ---
-
-## 未修复（1项）
 
 ### BF-011: ApprovalNode multi属性空值
 
 | 属性 | 详情 |
 |------|------|
 | 严重度 | P1 高 |
-| 状态 | ❌ 未修复 |
-| 修复位置 | `ruoyi-backend/ruoyi-activiti/.../ApprovalNode.java:64-75` |
-| 影响 | multi为null时所有if-else分支跳过，审批节点无多实例配置 |
+| 状态 | ✅ 已修复 |
+| 修复位置 | `ruoyi-backend/ruoyi-activiti/.../ApprovalNode.java:62-64` |
+| 影响 | multi为null时审批节点无多实例配置 |
 
-**问题描述**：ApprovalNode.convert()方法通过 if-else 链判断 multi 类型（SEQUENTIAL/JOINT/SINGLE），但当 getMulti() 返回null时，所有条件都不匹配，`multiInstanceLoopCharacteristics` 不会被设置。
-
-**建议修复**：
+**修复内容**：在 if-else 链最前面增加了 null 分支处理，默认退化为或签（SINGLE）行为：
 
 ```java
-ApprovalMultiEnum multi = this.getMulti() != null ? this.getMulti() : ApprovalMultiEnum.SINGLE;
-if (multi == ApprovalMultiEnum.SEQUENTIAL) {
-    // ...
-} else if (multi == ApprovalMultiEnum.JOINT) {
-    // ...
+if (this.getMulti() == null) {
+    multiInstanceLoopCharacteristics.setSequential(false);
+    multiInstanceLoopCharacteristics.setCompletionCondition("${nrOfCompletedInstances > 0}");
 }
-// else: SINGLE, 无需多实例配置
 ```
+
+---
+
+### BF-012: Activiti 7.x API方法名不兼容
+
+| 属性 | 详情 |
+|------|------|
+| 严重度 | 阻断级 |
+| 状态 | ✅ 已修复 |
+| 修复位置 | `ProcessStartServiceImpl.java` |
+| 影响 | orderByStartTime() 方法不存在，查询失败 |
+
+**修复内容**：`orderByStartTime()` → `orderByProcessInstanceStartTime()`，适配 Activiti 7.x API。
+
+---
+
+### BF-013: 排他网关(ExclusiveNode)多end节点NPE
+
+| 属性 | 详情 |
+|------|------|
+| 严重度 | 阻断级 |
+| 状态 | ✅ 已修复 |
+| 修复位置 | `ExclusiveNode.java`（+62行重写） |
+| 影响 | 条件分支流程无法部署 |
+
+**修复内容**：
+- 创建 merge ExclusiveGateway，标准菱形结构（fork → branches → merge）
+- 补齐条件节点 pid（`branch.setPid(this.getId())`）
+- removeBranchEndNodes() 移除分支末尾 end 节点，由 branchId 机制连到 merge 网关
+
+---
+
+### BF-014: 审批人变量提取未遍历branches
+
+| 属性 | 详情 |
+|------|------|
+| 严重度 | 高 |
+| 状态 | ✅ 已修复 |
+| 修复位置 | `ProcessStartServiceImpl.java` (+6行) |
+| 影响 | 排他网关分支内的审批节点 assignee 变量未注册，运行时报 ${xxCollection} 未定义 |
+
+**修复内容**：collectAssigneeVariables() 方法增加 branches 数组遍历，递归提取排他网关分支内审批节点的用户变量。

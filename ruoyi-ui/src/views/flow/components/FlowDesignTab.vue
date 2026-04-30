@@ -39,12 +39,13 @@ export default {
             this.$refs.designerIframe.contentWindow.postMessage({
               type: 'loadProcess',
               data: { process: processModel.process, fields: processModel.fields || [] }
-            }, '*')
+            }, window.location.origin)
           }
         })
       }
     },
     handleMessage(event) {
+      if (event.origin !== window.location.origin) return
       const { type, data } = event.data || {}
       if (type === 'save') {
         const processJson = JSON.stringify({ process: data.process, fields: data.fields })

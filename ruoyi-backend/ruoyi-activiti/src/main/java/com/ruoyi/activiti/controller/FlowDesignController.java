@@ -8,6 +8,7 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class FlowDesignController extends BaseController {
     @Autowired
     private IActFlowDesignService actFlowDesignService;
 
+    @PreAuthorize("@ss.hasPermi('flow:design:list')")
     @GetMapping("/list")
     public TableDataInfo list(ActFlowDesign actFlowDesign) {
         startPage();
@@ -26,11 +28,13 @@ public class FlowDesignController extends BaseController {
         return getDataTable(list);
     }
 
+    @PreAuthorize("@ss.hasPermi('flow:design:query')")
     @GetMapping("/load/{id}")
     public AjaxResult load(@PathVariable("id") Long id) {
         return AjaxResult.success(actFlowDesignService.selectActFlowDesignById(id));
     }
 
+    @PreAuthorize("@ss.hasPermi('flow:design:save')")
     @Log(title = "保存流程设计", businessType = BusinessType.INSERT)
     @PostMapping("/save")
     public AjaxResult save(@RequestBody ActFlowDesign actFlowDesign) {
@@ -44,6 +48,7 @@ public class FlowDesignController extends BaseController {
         return AjaxResult.error("保存失败");
     }
 
+    @PreAuthorize("@ss.hasPermi('flow:design:deploy')")
     @Log(title = "部署流程设计", businessType = BusinessType.INSERT)
     @PostMapping("/deploy")
     public AjaxResult deploy(@RequestParam("id") Long id) {
@@ -64,6 +69,7 @@ public class FlowDesignController extends BaseController {
         }
     }
 
+    @PreAuthorize("@ss.hasPermi('flow:design:remove')")
     @Log(title = "删除流程设计", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
     public AjaxResult remove(@PathVariable Long id) {

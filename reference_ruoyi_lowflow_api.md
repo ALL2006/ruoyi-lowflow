@@ -314,8 +314,12 @@ nobody枚举值（审批人为空时）：`refuse` / `pass` / `admin` / `assign`
 - CcNode(抄送)使用`${ccDelegate}`，NotifyNode(通知)使用`${notifyDelegate}`——需要对应Spring Bean
   - 已修复：创建了`CcDelegate`和`NotifyDelegate`(`ruoyi-activiti/.../delegate/`)，目前仅打印日志
 
-## 已知未修复的Bug
-- **Token过期快**：若依JWT token约5-10分钟过期，复杂测试需频繁重新登录
+## 已知未修复的问题（安全相关，不影响功能）
+- **JWT密钥硬编码**：application.yml 中 secret 为固定值 `abcdefghijklmnopqrstuvwxyz`，需改为环境变量注入
+- **FlowDesignController无权限注解**：所有接口缺少 `@PreAuthorize`
+- **postMessage使用通配符origin**：FlowDesignTab.vue 和 embed/index.vue 中 targetOrigin 为 `'*'`
+- **条件表达式无白名单校验**：ConditionNode 拼接UEL表达式时未校验字段名合法性
+- **Token过期快**：若依JWT token约30分钟过期，复杂测试需频繁重新登录
 
 ## 已修复的排他网关问题（2026-04-30修复，commit 26d36fc）
 - **排他网关(ExclusiveNode) NPE** — 三个子问题叠加：

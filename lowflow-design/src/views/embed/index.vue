@@ -26,6 +26,7 @@ const readOnly = ref(false)
 
 // postMessage 通信：接收父页面指令
 window.addEventListener('message', (event: MessageEvent) => {
+  if (event.origin !== window.location.origin) return
   const { type, data } = event.data || {}
   switch (type) {
     case 'loadProcess':
@@ -45,7 +46,7 @@ window.addEventListener('message', (event: MessageEvent) => {
 function sendToParent(type: string, data: any) {
   // Vue 3 Proxy 对象无法被 structured clone 序列化，必须先转成纯对象
   const plain = JSON.parse(JSON.stringify(data ?? {}))
-  window.parent.postMessage({ type, data: plain }, '*')
+  window.parent.postMessage({ type, data: plain }, window.location.origin)
 }
 
 function handleSave() {

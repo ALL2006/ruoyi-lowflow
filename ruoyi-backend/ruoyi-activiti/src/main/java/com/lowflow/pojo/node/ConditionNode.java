@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -27,6 +28,10 @@ public class ConditionNode extends Node {
     private FilterRules conditions;
     @JsonIgnore
     private Map<String, String> operatorMap = new HashMap<>();
+    @JsonIgnore
+    private Set<String> allowedFields;
+
+    private static final Pattern FIELD_NAME_PATTERN = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*$");
 
     {
         // 等于
@@ -53,6 +58,19 @@ public class ConditionNode extends Node {
         operatorMap.put("ge", "var:gte(%s, %s)");
     }
 
+    private boolean isFieldNameAllowed(String fieldName) {
+        if (StringUtils.isBlank(fieldName)) {
+            return false;
+        }
+        if (!FIELD_NAME_PATTERN.matcher(fieldName).matches()) {
+            return false;
+        }
+        if (allowedFields != null && !allowedFields.isEmpty()) {
+            return allowedFields.contains(fieldName);
+        }
+        return true;
+    }
+
     protected String stringVal(Object val) {
         if (val instanceof String) {
             return String.format("'%s'", val);
@@ -63,6 +81,10 @@ public class ConditionNode extends Node {
 
     public String toConditionExpression(FilterRules filterRules) {
         String expression = filterRules.getConditions().stream().map(e -> {
+            String fieldName = e.getField();
+            if (!isFieldNameAllowed(fieldName)) {
+                return "";
+            }
             String operator = operatorMap.get(e.getOperator());
             if (StringUtils.isNotBlank(operator)) {
                 if (e.getValue() instanceof Collection) {
@@ -82,7 +104,7 @@ public class ConditionNode extends Node {
                     e.setValue(String.format("'%s'", e.getValue()));
                 }
                 return String.format(operator,
-                        e.getField(),
+                        fieldName,
                         e.getValue()
                 );
             } else {

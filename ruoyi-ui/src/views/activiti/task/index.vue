@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
 
-    <el-table v-loading="loading" :data="tastList">
+    <el-table v-loading="loading" :data="taskList">
       <el-table-column label="流程名称" align="center" prop="instanceName"/>
       <el-table-column label="任务节点名称" align="center" prop="name"/>
       <el-table-column label="任务状态" align="center" prop="status"/>
@@ -95,7 +95,7 @@
         multiple: true,
         showSearch: true,
         total: 0,
-        tastList: [],
+        taskList: [],
         title: "",
         open: false,
         queryParams: {
@@ -120,7 +120,7 @@
       getList() {
         this.loading = true;
         listTask(this.queryParams).then(response => {
-          this.tastList = response.rows;
+          this.taskList = response.rows;
           this.total = response.total;
           this.loading = false;
         });

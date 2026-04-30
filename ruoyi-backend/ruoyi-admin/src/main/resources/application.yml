@@ -1,7 +1,7 @@
 # 日志配置
 logging:
   level:
-    com.ruoyi: debug
+    com.ruoyi: warn
     org.springframework: warn
 
 # Spring配置
@@ -27,7 +27,7 @@ spring:
 
   activiti:
     check-process-definitions: false
-    database-schema-update: true
+    database-schema-update: false
     history-level: full
     db-history-used: true
   main:
@@ -37,7 +37,7 @@ token:
     # 令牌自定义标识
     header: Authorization
     # 令牌密钥
-    secret: abcdefghijklmnopqrstuvwxyz
+    secret: ${JWT_SECRET:RuoyiLowflow2026SecretKeyForDevOnly!@#$}
     # 令牌有效期（默认30分钟）
     expireTime: 30
   
