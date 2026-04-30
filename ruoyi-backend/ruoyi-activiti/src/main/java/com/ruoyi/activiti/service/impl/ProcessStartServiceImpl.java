@@ -169,7 +169,7 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         String username = SecurityUtils.getUsername();
         List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
                 .startedBy(username)
-                .orderByStartTime().desc()
+                .orderByProcessInstanceStartTime().desc()
                 .list();
 
         Map<String, ActFlowDesign> designCache = new HashMap<>();
