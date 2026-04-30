@@ -6,6 +6,7 @@ import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
 import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
+import com.ruoyi.activiti.domain.dto.TaskTransferDTO;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -68,6 +69,14 @@ public class TaskController extends BaseController {
                                  @RequestBody TaskRejectDTO dto) {
         actTaskService.rejectTask(taskID, dto);
         return AjaxResult.success("退回成功");
+    }
+
+    @PreAuthorize("@ss.hasPermi('task:edit')")
+    @PostMapping(value = "/transfer/{taskID}")
+    public AjaxResult transferTask(@PathVariable("taskID") String taskID,
+                                   @RequestBody TaskTransferDTO dto) {
+        actTaskService.transferTask(taskID, dto);
+        return AjaxResult.success("转办成功");
     }
 
 }

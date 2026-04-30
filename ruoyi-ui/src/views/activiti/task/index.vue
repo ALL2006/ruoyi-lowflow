@@ -80,6 +80,7 @@
       <div slot="footer" class="dialog-footer">
         <el-button type="primary" @click="submitForm('approve')">通 过</el-button>
         <el-button type="warning" @click="openRejectDialog">退 回</el-button>
+        <el-button type="info" @click="openTransferDialog">转 办</el-button>
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
@@ -102,13 +103,30 @@
         <el-button @click="rejectOpen = false">取 消</el-button>
       </div>
     </el-dialog>
+
+    <!-- 转办对话框 -->
+    <el-dialog title="转办任务" :visible.sync="transferOpen" width="500px" append-to-body>
+      <el-form label-width="100px">
+        <el-form-item label="转办给">
+          <el-select v-model="transferTarget" placeholder="请选择用户" filterable style="width: 100%">
+            <el-option v-for="u in userList" :key="u.userId" :label="u.nickName + '(' + u.userName + ')'" :value="String(u.userId)" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="转办理由">
+          <el-input type="textarea" v-model="transferComment" placeholder="请输入转办理由" :rows="3" maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitTransfer">确认转办</el-button>
+        <el-button @click="transferOpen = false">取 消</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
 
-  import {listTask, formDataShow, formDataSave, approveTask, rejectTask, getStartFormData} from "@/api/activiti/task";
+  import {listTask, formDataShow, formDataSave, approveTask, rejectTask, transferTask, listUsers, getStartFormData} from "@/api/activiti/task";
   import leaveHistoryForm from "@/views/workflow/leave/leaveHistoryForm";
   import FormRenderer from '@/components/FormRenderer'
 
@@ -145,7 +163,12 @@
         // 退回相关
         rejectOpen: false,
         rejectComment: '',
-        rejectTarget: 'previous'
+        rejectTarget: 'previous',
+        // 转办相关
+        transferOpen: false,
+        transferTarget: '',
+        transferComment: '',
+        userList: []
       };
     },
     created() {
@@ -277,6 +300,35 @@
         }).then(response => {
           this.msgSuccess("退回成功");
           this.rejectOpen = false;
+          this.open = false;
+          this.getList();
+        });
+      },
+
+      /** 打开转办对话框 */
+      openTransferDialog() {
+        this.transferTarget = '';
+        this.transferComment = '';
+        this.transferOpen = true;
+        if (this.userList.length === 0) {
+          listUsers().then(res => {
+            this.userList = res.data || [];
+          }).catch(() => {});
+        }
+      },
+
+      /** 提交转办 */
+      submitTransfer() {
+        if (!this.transferTarget) {
+          this.msgWarning("请选择转办目标用户");
+          return;
+        }
+        transferTask(this.id, {
+          targetUserId: this.transferTarget,
+          comment: this.transferComment
+        }).then(response => {
+          this.msgSuccess("转办成功");
+          this.transferOpen = false;
           this.open = false;
           this.getList();
         });

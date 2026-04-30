@@ -44,6 +44,23 @@ export function rejectTask(taskID, data) {
   })
 }
 
+// 转办任务
+export function transferTask(taskID, data) {
+  return request({
+    url: '/task/transfer/' + taskID,
+    method: 'post',
+    data: data
+  })
+}
+
+// 查询用户列表（转办用）
+export function listUsers() {
+  return request({
+    url: '/system/user/listAll',
+    method: 'get'
+  })
+}
+
 // 获取流程发起时的表单数据（动态表单审批用）
 export function getStartFormData(taskID) {
   return request({

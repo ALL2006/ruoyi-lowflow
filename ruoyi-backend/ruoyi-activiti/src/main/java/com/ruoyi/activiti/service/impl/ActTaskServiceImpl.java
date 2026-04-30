@@ -7,6 +7,7 @@ import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
 import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
+import com.ruoyi.activiti.domain.dto.TaskTransferDTO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
@@ -343,5 +344,32 @@ public class ActTaskServiceImpl implements IActTaskService {
             }
         }
         return null;
+    }
+
+    @Override
+    public void transferTask(String taskID, TaskTransferDTO dto) {
+        org.activiti.engine.task.Task task = taskService.createTaskQuery().taskId(taskID).singleResult();
+        if (task == null) throw new RuntimeException("任务不存在: " + taskID);
+
+        // 记录转办意见
+        Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
+        String comment = StringUtils.isNotEmpty(dto.getComment()) ? dto.getComment() : "转办";
+        taskService.addComment(taskID, task.getProcessInstanceId(),
+                "转办给用户" + dto.getTargetUserId() + ": " + comment);
+
+        // 设置新审批人
+        taskService.setAssignee(taskID, dto.getTargetUserId());
+
+        // 通知新审批人
+        try {
+            Long targetUserId = Long.parseLong(dto.getTargetUserId());
+            notificationService.sendNotification(
+                    targetUserId,
+                    "转办任务: " + task.getName(),
+                    SecurityUtils.getUsername() + "将任务转办给您：" + comment,
+                    "task_assign",
+                    taskID
+            );
+        } catch (NumberFormatException ignored) {}
     }
 }
