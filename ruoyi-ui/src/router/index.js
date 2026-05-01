@@ -121,7 +121,8 @@ export const constantRoutes = [
 ]
 
 export default new Router({
-  mode: 'history', // 去掉url中的#
+  mode: 'history',
+  base: process.env.NODE_ENV === 'production' ? '/oa/' : '/',
   scrollBehavior: () => ({ y: 0 }),
   routes: constantRoutes
 })

@@ -1,0 +1,16 @@
+[Unit]
+Description=RuoYi LowFlow OA
+After=network.target mysql.service redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/ruoyi-lowflow
+Environment=JWT_SECRET=RuoyiLowflow2026SecretKeyProd!@#$%^&*
+Environment=JAVA_OPTS=-Xms128m -Xmx256m -XX:MetaspaceSize=64m -XX:MaxMetaspaceSize=128m
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/ruoyi-lowflow/ruoyi-admin.jar --spring.profiles.active=prod --spring.devtools.restart.enabled=false
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

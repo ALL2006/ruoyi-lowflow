@@ -1,0 +1,77 @@
+# 项目相关配置
+ruoyi:
+    name: RuoYi
+    version: 3.2.0
+    copyrightYear: 2020
+    demoEnabled: false
+    profile: /opt/ruoyi-lowflow/uploadPath
+    addressEnabled: false
+    captchaType: math
+
+# 数据源配置
+spring:
+    datasource:
+        type: com.alibaba.druid.pool.DruidDataSource
+        driverClassName: com.mysql.cj.jdbc.Driver
+        druid:
+            master:
+                url: jdbc:mysql://localhost:3306/ruoyi-vue-activiti7?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&nullCatalogMeansCurrent=true&allowPublicKeyRetrieval=true
+                username: ruoyi
+                password: RuoyiLowflow2026!
+            slave:
+                enabled: false
+            initialSize: 3
+            minIdle: 3
+            maxActive: 15
+            maxWait: 60000
+            timeBetweenEvictionRunsMillis: 60000
+            minEvictableIdleTimeMillis: 300000
+            maxEvictableIdleTimeMillis: 900000
+            validationQuery: SELECT 1 FROM DUAL
+            testWhileIdle: true
+            testOnBorrow: false
+            testOnReturn: false
+            webStatFilter:
+                enabled: false
+            statViewServlet:
+                enabled: false
+            filter:
+                stat:
+                    enabled: true
+                    log-slow-sql: true
+                    slow-sql-millis: 2000
+                    merge-sql: true
+                wall:
+                    config:
+                        multi-statement-allow: true
+    redis:
+        host: localhost
+        port: 6379
+        password:
+        timeout: 10s
+        lettuce:
+            pool:
+                min-idle: 0
+                max-idle: 4
+                max-active: 8
+                max-wait: -1ms
+    activiti:
+        check-process-definitions: false
+        database-schema-update: false
+        history-level: full
+        db-history-used: true
+
+server:
+    port: 8080
+    servlet:
+        context-path: /
+    tomcat:
+        uri-encoding: UTF-8
+        max-threads: 100
+        min-spare-threads: 10
+
+huawei:
+    enabled: false
+
+nginx:
+    enabled: false
