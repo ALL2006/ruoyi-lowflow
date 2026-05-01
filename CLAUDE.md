@@ -259,3 +259,4 @@ E:\newProject\
 | 2026-05-01 | 审计报告：25个API端点全部可用，P0安全项已修4/5，功能/质量项全部落地，总体评分82/100，前端构建通过 | 开发者7 |
 | 2026-05-01 | 任务1：UEL白名单收紧 — ConditionNode fallback从return true改为return false + 部署时从formJson提取字段注入allowedFields | 开发者7 |
 | 2026-05-01 | 任务2：转换器代码去重 — ruoyi-activiti依赖converter jar，删除23个重复Java文件，合并ConditionNode/ExclusiveNode/ApprovalNode/ProcessModel修复 | 开发者7 |
+| 2026-05-01 | 线上全链路API测试(10/11通过) + 驳回接口P1修复( setCanceled绕过Activiti7检查) + 补齐act_workflow_FormData建表SQL | 开发者10 |
