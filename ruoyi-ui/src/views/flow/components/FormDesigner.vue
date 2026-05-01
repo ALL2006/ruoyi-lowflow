@@ -217,6 +217,7 @@ function createDefaultProps(template) {
     tagIcon: template.tagIcon || '',
     icon: template.icon,
     layout: template.layout || 'colFormItem',
+    vModel: '',
     span: 24,
     labelWidth: null,
     placeholder: '请输入',
@@ -343,6 +344,7 @@ export default {
     cloneItem(template) {
       const clone = createDefaultProps(template)
       clone.formId = ++idGlobal
+      clone.vModel = (clone.tagIcon || 'field') + '_' + clone.formId
       clone.renderKey = clone.formId + '_' + Date.now()
       return clone
     },
@@ -362,6 +364,7 @@ export default {
     copyItem(item, parent) {
       const clone = JSON.parse(JSON.stringify(item))
       clone.formId = ++idGlobal
+      clone.vModel = (clone.tagIcon || 'field') + '_' + clone.formId
       clone.renderKey = clone.formId + '_' + Date.now()
       const list = parent || this.drawingList
       const idx = list.indexOf(item)

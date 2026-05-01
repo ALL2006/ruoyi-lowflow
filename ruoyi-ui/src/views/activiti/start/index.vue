@@ -11,25 +11,23 @@
           style="width: 300px; margin-bottom: 15px"
         />
       </div>
-      <el-row :gutter="16" v-loading="loading">
-        <el-col :xs="24" :sm="12" :md="8" :lg="6" v-for="item in filteredList" :key="item.designId">
-          <el-card shadow="hover" class="process-card" @click.native="handleSelect(item)">
-            <div class="card-body">
-              <div class="card-icon" :style="{ background: item.iconColor || '#1890FF' }">
-                <i :class="getIconClass(item.icon)"></i>
-              </div>
-              <div class="card-info">
-                <div class="card-title">{{ item.processName }}</div>
-                <div class="card-desc" v-if="item.remark">{{ item.remark }}</div>
-                <div class="card-meta">
-                  <span v-if="item.groupId" class="card-group">{{ item.groupId }}</span>
-                  <span class="card-version">v{{ item.version || 1 }}</span>
-                </div>
+      <div class="process-grid" v-loading="loading">
+        <el-card shadow="hover" class="process-card" v-for="item in filteredList" :key="item.designId" @click.native="handleSelect(item)">
+          <div class="card-body">
+            <div class="card-icon" :style="{ background: item.iconColor || '#1890FF' }">
+              <i :class="getIconClass(item.icon)"></i>
+            </div>
+            <div class="card-info">
+              <div class="card-title">{{ item.processName }}</div>
+              <div class="card-desc" v-if="item.remark">{{ item.remark }}</div>
+              <div class="card-meta">
+                <span v-if="item.groupId" class="card-group">{{ item.groupId }}</span>
+                <span class="card-version">v{{ item.version || 1 }}</span>
               </div>
             </div>
-          </el-card>
-        </el-col>
-      </el-row>
+          </div>
+        </el-card>
+      </div>
       <el-empty v-if="!loading && filteredList.length === 0" description="暂无可发起的流程"></el-empty>
     </template>
 
@@ -134,10 +132,26 @@ export default {
 </script>
 
 <style scoped>
+.process-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
 .process-card {
-  margin-bottom: 16px;
+  width: calc(25% - 12px);
   cursor: pointer;
   transition: all 0.3s;
+  box-sizing: border-box;
+}
+@media (max-width: 1200px) {
+  .process-card { width: calc(33.333% - 11px); }
+}
+@media (max-width: 768px) {
+  .process-card { width: calc(50% - 8px); }
+}
+@media (max-width: 576px) {
+  .process-card { width: 100%; }
 }
 .process-card:hover {
   transform: translateY(-2px);
