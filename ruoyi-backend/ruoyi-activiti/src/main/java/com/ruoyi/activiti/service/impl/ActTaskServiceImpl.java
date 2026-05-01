@@ -191,8 +191,19 @@ public class ActTaskServiceImpl implements IActTaskService {
         List<ActFlowDesign> designList = actFlowDesignMapper.selectActFlowDesignByCode(processKey);
         ActFlowDesign design = (designList != null && !designList.isEmpty()) ? designList.get(0) : null;
 
+        // P0-1: 优先使用流程变量中的快照formJson
+        String formJson = design != null ? design.getFormJson() : null;
+        try {
+            Object sv = runtimeService.getVariable(pi.getId(), "_formJsonSnapshot");
+            if (sv instanceof String) {
+                formJson = (String) sv;
+            }
+        } catch (Exception e) {
+            log.warn("读取快照变量失败，使用最新formJson: {}", e.getMessage());
+        }
+
         Map<String, Object> result = new HashMap<>();
-        result.put("formJson", design != null ? design.getFormJson() : null);
+        result.put("formJson", formJson);
         result.put("formData", formDataList);
         result.put("processName", pi.getName());
         result.put("businessKey", businessKey);

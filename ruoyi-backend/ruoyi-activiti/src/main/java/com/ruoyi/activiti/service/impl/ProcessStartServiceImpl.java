@@ -5,10 +5,12 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
+import com.ruoyi.activiti.domain.WfFormVersion;
 import com.ruoyi.activiti.domain.dto.StartProcessDTO;
 import com.ruoyi.activiti.domain.vo.DeployedProcessVO;
 import com.ruoyi.activiti.domain.vo.MyApplicationVO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
+import com.ruoyi.activiti.mapper.WfFormVersionMapper;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.IProcessStartService;
 import com.ruoyi.activiti.service.ISysNotificationService;
@@ -39,6 +41,9 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
     @Autowired
     private ActFlowDesignMapper actFlowDesignMapper;
+
+    @Autowired
+    private WfFormVersionMapper wfFormVersionMapper;
 
     @Autowired
     private RepositoryService repositoryService;
@@ -127,6 +132,14 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
         ProcessInstance processInstance = runtimeService.startProcessInstanceByKey(key, businessKey, variables);
         runtimeService.setProcessInstanceName(processInstance.getId(), processName);
+
+        // P0-1: 将当前表单快照JSON存入流程变量，后续查看详情时使用快照而非最新formJson
+        String formJsonSnapshot = design.getFormJson();
+        WfFormVersion latestSnapshot = wfFormVersionMapper.selectLatestByDesignId(design.getId());
+        if (latestSnapshot != null && StringUtils.isNotEmpty(latestSnapshot.getFormJson())) {
+            formJsonSnapshot = latestSnapshot.getFormJson();
+        }
+        runtimeService.setVariable(processInstance.getId(), "_formJsonSnapshot", formJsonSnapshot);
 
         saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
 
@@ -277,13 +290,41 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                     .processInstanceBusinessKey(businessKey)
                     .list();
             if (!instances.isEmpty()) {
-                String key = instances.get(0).getProcessDefinitionKey();
+                HistoricProcessInstance hpi = instances.get(0);
+                String key = hpi.getProcessDefinitionKey();
                 List<ActFlowDesign> designList = actFlowDesignMapper.selectActFlowDesignByCode(key);
                 ActFlowDesign design = (designList != null && !designList.isEmpty()) ? designList.get(0) : null;
-                if (design != null) {
-                    formJson = design.getFormJson();
-                    processName = design.getName();
+
+                // P0-1: 优先使用流程变量中的快照formJson
+                String snapshot = null;
+                if (hpi.getEndTime() == null) {
+                    try {
+                        ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                                .processInstanceId(hpi.getId()).singleResult();
+                        if (pi != null) {
+                            Object sv = runtimeService.getVariable(pi.getId(), "_formJsonSnapshot");
+                            if (sv instanceof String) snapshot = (String) sv;
+                        }
+                    } catch (Exception e) {
+                        log.warn("读取流程变量快照失败: {}", e.getMessage());
+                    }
+                } else {
+                    try {
+                        org.activiti.engine.history.HistoricVariableInstance hv =
+                                historyService.createHistoricVariableInstanceQuery()
+                                        .processInstanceId(hpi.getId())
+                                        .variableName("_formJsonSnapshot")
+                                        .singleResult();
+                        if (hv != null && hv.getValue() != null) {
+                            snapshot = String.valueOf(hv.getValue());
+                        }
+                    } catch (Exception e) {
+                        log.warn("读取历史变量快照失败: {}", e.getMessage());
+                    }
                 }
+
+                formJson = snapshot != null ? snapshot : (design != null ? design.getFormJson() : null);
+                processName = design != null ? design.getName() : key;
             }
         }
 

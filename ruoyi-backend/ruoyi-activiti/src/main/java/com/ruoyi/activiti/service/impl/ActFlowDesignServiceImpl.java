@@ -6,7 +6,9 @@ import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lowflow.pojo.ProcessModel;
 import com.ruoyi.activiti.domain.ActFlowDesign;
+import com.ruoyi.activiti.domain.WfFormVersion;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
+import com.ruoyi.activiti.mapper.WfFormVersionMapper;
 import com.ruoyi.activiti.service.IActFlowDesignService;
 import com.ruoyi.activiti.util.XssCleanUtil;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -32,6 +34,9 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
 
     @Autowired
     private ActFlowDesignMapper actFlowDesignMapper;
+
+    @Autowired
+    private WfFormVersionMapper wfFormVersionMapper;
 
     @Autowired
     private RepositoryService repositoryService;
@@ -83,6 +88,10 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
         if (design == null) {
             throw new RuntimeException("流程设计不存在");
         }
+
+        // P0-1: 部署前保存表单快照
+        saveFormSnapshot(design);
+
         try {
             String processJson = XssCleanUtil.clean(design.getProcessJson());
             ProcessModel processModel = objectMapper.readValue(processJson, ProcessModel.class);
@@ -158,5 +167,20 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
                 collectFieldNames(children, names);
             }
         }
+    }
+
+    private void saveFormSnapshot(ActFlowDesign design) {
+        int currentVersion = design.getVersion() != null ? design.getVersion() : 1;
+
+        WfFormVersion snapshot = new WfFormVersion();
+        snapshot.setDesignId(design.getId());
+        snapshot.setVersion(currentVersion);
+        snapshot.setFormJson(design.getFormJson());
+        snapshot.setCreatedBy(SecurityUtils.getUsername());
+        snapshot.setCreatedTime(new Date());
+        wfFormVersionMapper.insert(snapshot);
+
+        design.setVersion(currentVersion + 1);
+        actFlowDesignMapper.updateActFlowDesign(design);
     }
 }
