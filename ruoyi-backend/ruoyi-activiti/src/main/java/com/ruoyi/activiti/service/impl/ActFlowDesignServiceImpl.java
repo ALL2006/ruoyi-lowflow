@@ -1,5 +1,8 @@
 package com.ruoyi.activiti.service.impl;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lowflow.pojo.ProcessModel;
 import com.ruoyi.activiti.domain.ActFlowDesign;
@@ -15,9 +18,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ActFlowDesignServiceImpl implements IActFlowDesignService {
@@ -91,6 +97,9 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
                 processModel.setName(design.getName());
             }
             log.info("开始转换BPMN，流程编码: {}, 流程名称: {}", processModel.getCode(), processModel.getName());
+            Set<String> fieldNames = extractFieldNames(design.getFormJson());
+            processModel.injectAllowedFields(fieldNames);
+            log.info("从formJson提取到{}个字段作为UEL白名单", fieldNames.size());
             BpmnModel bpmnModel;
             try {
                 bpmnModel = processModel.toBpmnModel();
@@ -117,6 +126,37 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
         } catch (Exception e) {
             log.error("流程设计部署失败", e);
             throw new RuntimeException("流程设计部署失败: " + e.getMessage());
+        }
+    }
+
+    private Set<String> extractFieldNames(String formJson) {
+        Set<String> names = new HashSet<>();
+        if (!StringUtils.hasText(formJson)) {
+            return names;
+        }
+        try {
+            JSONObject json = JSON.parseObject(formJson);
+            JSONArray drawingList = json.getJSONArray("drawingList");
+            if (drawingList != null) {
+                collectFieldNames(drawingList, names);
+            }
+        } catch (Exception e) {
+            log.warn("解析formJson提取字段名失败: {}", e.getMessage());
+        }
+        return names;
+    }
+
+    private void collectFieldNames(JSONArray items, Set<String> names) {
+        for (int i = 0; i < items.size(); i++) {
+            JSONObject item = items.getJSONObject(i);
+            String vModel = item.getString("vModel");
+            if (vModel != null && !vModel.isEmpty()) {
+                names.add(vModel);
+            }
+            JSONArray children = item.getJSONArray("children");
+            if (children != null) {
+                collectFieldNames(children, names);
+            }
         }
     }
 }

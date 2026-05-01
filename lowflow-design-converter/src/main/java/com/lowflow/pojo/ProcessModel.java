@@ -1,7 +1,9 @@
 package com.lowflow.pojo;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.lowflow.pojo.node.ConditionNode;
 import com.lowflow.pojo.node.Node;
 import lombok.Data;
 import org.activiti.bpmn.BpmnAutoLayout;
@@ -9,7 +11,9 @@ import org.activiti.bpmn.model.BpmnModel;
 import org.activiti.bpmn.model.FlowElement;
 import org.activiti.bpmn.model.Process;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * @Title: ProcessModel
@@ -20,6 +24,7 @@ import java.util.List;
  * @description：流程模型
  */
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class ProcessModel{
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
@@ -55,6 +60,23 @@ public class ProcessModel{
         // 自动布局
         new BpmnAutoLayout(bpmnModel).execute();
         return bpmnModel;
+    }
+
+    public void injectAllowedFields(Set<String> fieldNames) {
+        if (fieldNames == null || fieldNames.isEmpty() || this.process == null) {
+            return;
+        }
+        injectFieldsToNode(this.process, fieldNames);
+    }
+
+    private void injectFieldsToNode(Node node, Set<String> fieldNames) {
+        if (node == null) return;
+        if (node instanceof ConditionNode) {
+            ((ConditionNode) node).setAllowedFields(fieldNames);
+        }
+        if (node.getNext() != null) {
+            injectFieldsToNode(node.getNext(), fieldNames);
+        }
     }
 
 }

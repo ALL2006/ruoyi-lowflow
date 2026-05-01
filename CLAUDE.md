@@ -18,7 +18,7 @@
 | 后端 | Spring Boot + Activiti + MyBatis | 2.2.6 + 7.1.0.M6 | `ruoyi-backend/` |
 | 前端 | Vue + Element UI | 2.6.10 + 2.13.2 | `ruoyi-ui/` |
 | 流程设计器 | Vue 3 + Element Plus + Vite | 3.4.21 + 2.7.2 | `lowflow-design/` |
-| JSON→BPMN转换器 | Java Spring Boot | - | `lowflow-design-converter/` |
+| JSON→BPMN转换器 | Java Spring Boot | - | `lowflow-design-converter/`（Node类为唯一源码，ruoyi-activiti通过Maven依赖引用） |
 | 数据库 | MySQL + Redis | - | `sql/` |
 
 ## 架构决策
@@ -128,12 +128,16 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 - 工作流相关视图: `ruoyi-ui/src/views/activiti/`, `ruoyi-ui/src/views/workflow/`
 - API: `listDesign`, `getDesign`, `saveDesign`, `deployDesign`, `delDesign`
 
-#### 安全加固（开发者4）
+#### 代码去重（开发者7）
+- Node类统一由lowflow-design-converter提供，ruoyi-activiti通过Maven依赖引用
+- 删除ruoyi-activiti下23个重复Java文件（ProcessModel + 全部Node类 + 枚举 + 条件类）
+- 合并两边修复：ConditionNode UEL验证 + ExclusiveNode merge网关 + ApprovalNode null检查
+- converter添加commons-lang3依赖
 - JWT密钥改为环境变量注入 `${JWT_SECRET:...}`
 - Activiti自动建表已关闭 `database-schema-update: false`
 - postMessage origin已从`'*'`改为`window.location.origin`
 - FlowDesignController全部方法添加`@PreAuthorize`权限注解
-- ConditionNode添加UEL字段名正则校验
+- ConditionNode添加UEL字段名正则校验 + 白名单收紧（fallback拒绝）+ 部署时从formJson注入allowedFields
 - act_flow_design表添加3个索引（code/group/enable）
 - 日志级别从debug改为warn
 - 全局XSS过滤配置启用
@@ -253,3 +257,5 @@ E:\newProject\
 | 2026-05-01 | 任务5：流程监控看板 — DashboardController(GET /activiti/dashboard/stats|taskRanking|trend) + echarts趋势图 + 统计卡片 + 待办排行榜 | Claude |
 | 2026-05-01 | 任务6：表单字段清理 — 移除空壳字段，保留19个已实现字段（13基础+6高级） | Claude |
 | 2026-05-01 | 审计报告：25个API端点全部可用，P0安全项已修4/5，功能/质量项全部落地，总体评分82/100，前端构建通过 | 开发者7 |
+| 2026-05-01 | 任务1：UEL白名单收紧 — ConditionNode fallback从return true改为return false + 部署时从formJson提取字段注入allowedFields | 开发者7 |
+| 2026-05-01 | 任务2：转换器代码去重 — ruoyi-activiti依赖converter jar，删除23个重复Java文件，合并ConditionNode/ExclusiveNode/ApprovalNode/ProcessModel修复 | 开发者7 |

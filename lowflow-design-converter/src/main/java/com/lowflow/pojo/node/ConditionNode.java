@@ -9,7 +9,11 @@ import org.activiti.bpmn.model.SequenceFlow;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -23,10 +27,15 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class ConditionNode extends Node {
+    private static final Logger log = LoggerFactory.getLogger(ConditionNode.class);
     private Boolean def;
     private FilterRules conditions;
     @JsonIgnore
     private Map<String, String> operatorMap = new HashMap<>();
+    @JsonIgnore
+    private Set<String> allowedFields;
+
+    private static final Pattern FIELD_NAME_PATTERN = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*$");
 
     {
         // 等于
@@ -53,6 +62,20 @@ public class ConditionNode extends Node {
         operatorMap.put("ge", "var:gte(%s, %s)");
     }
 
+    private boolean isFieldNameAllowed(String fieldName) {
+        if (StringUtils.isBlank(fieldName)) {
+            return false;
+        }
+        if (!FIELD_NAME_PATTERN.matcher(fieldName).matches()) {
+            return false;
+        }
+        if (allowedFields != null && !allowedFields.isEmpty()) {
+            return allowedFields.contains(fieldName);
+        }
+        log.warn("ConditionNode allowedFields为空，拒绝字段名: {}", fieldName);
+        return false;
+    }
+
     protected String stringVal(Object val) {
         if (val instanceof String) {
             return String.format("'%s'", val);
@@ -63,6 +86,10 @@ public class ConditionNode extends Node {
 
     public String toConditionExpression(FilterRules filterRules) {
         String expression = filterRules.getConditions().stream().map(e -> {
+            String fieldName = e.getField();
+            if (!isFieldNameAllowed(fieldName)) {
+                return "";
+            }
             String operator = operatorMap.get(e.getOperator());
             if (StringUtils.isNotBlank(operator)) {
                 if (e.getValue() instanceof Collection) {
@@ -82,7 +109,7 @@ public class ConditionNode extends Node {
                     e.setValue(String.format("'%s'", e.getValue()));
                 }
                 return String.format(operator,
-                        e.getField(),
+                        fieldName,
                         e.getValue()
                 );
             } else {
@@ -116,9 +143,11 @@ public class ConditionNode extends Node {
         sequenceFlow.setTargetRef(
                 Optional.ofNullable(this.getNext()).map(Node::getId).orElse(this.getBranchId())
         );
-        String expression = this.toConditionExpression(this.getConditions());
-        if (StringUtils.isNotBlank(expression)) {
-            sequenceFlow.setConditionExpression(String.format("${%s}", expression));
+        if (this.getConditions() != null) {
+            String expression = this.toConditionExpression(this.getConditions());
+            if (StringUtils.isNotBlank(expression)) {
+                sequenceFlow.setConditionExpression(String.format("${%s}", expression));
+            }
         }
         elements.add(sequenceFlow);
         // 下一个节点
