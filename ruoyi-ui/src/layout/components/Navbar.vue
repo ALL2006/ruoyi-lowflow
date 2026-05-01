@@ -7,14 +7,6 @@
     <div class="right-menu">
       <template v-if="device!=='mobile'">
         <search id="header-search" class="right-menu-item" />
-        
-        <el-tooltip content="源码地址" effect="dark" placement="bottom">
-          <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip content="文档地址" effect="dark" placement="bottom">
-          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />
-        </el-tooltip>
 
         <screenfull id="screenfull" class="right-menu-item hover-effect" />
 
@@ -28,7 +20,10 @@
 
       <el-dropdown class="avatar-container right-menu-item hover-effect" trigger="click">
         <div class="avatar-wrapper">
-          <img :src="avatar" class="user-avatar">
+          <div v-if="isDefaultAvatar" class="user-avatar-default" :style="{ background: avatarColor }">
+            {{ avatarLetter }}
+          </div>
+          <img v-else :src="avatar" class="user-avatar">
           <i class="el-icon-caret-bottom" />
         </div>
         <el-dropdown-menu slot="dropdown">
@@ -54,8 +49,6 @@ import Hamburger from '@/components/Hamburger'
 import Screenfull from '@/components/Screenfull'
 import SizeSelect from '@/components/SizeSelect'
 import Search from '@/components/HeaderSearch'
-import RuoYiGit from '@/components/RuoYi/Git'
-import RuoYiDoc from '@/components/RuoYi/Doc'
 import NotificationBell from './NotificationBell'
 
 export default {
@@ -65,16 +58,30 @@ export default {
     Screenfull,
     SizeSelect,
     Search,
-    RuoYiGit,
-    RuoYiDoc,
     NotificationBell
   },
   computed: {
     ...mapGetters([
       'sidebar',
       'avatar',
-      'device'
+      'device',
+      'name'
     ]),
+    avatarLetter() {
+      const n = this.name || 'U'
+      return n.charAt(0).toUpperCase()
+    },
+    avatarColor() {
+      const colors = ['#1890FF', '#52c41a', '#722ed1', '#eb2f96', '#fa8c16', '#13c2c2']
+      let hash = 0
+      for (let i = 0; i < (this.name || '').length; i++) {
+        hash = this.name.charCodeAt(i) + ((hash << 5) - hash)
+      }
+      return colors[Math.abs(hash) % colors.length]
+    },
+    isDefaultAvatar() {
+      return !this.avatar || this.avatar === ''
+    },
     setting: {
       get() {
         return this.$store.state.settings.showSettings
@@ -172,9 +179,24 @@ export default {
 
         .user-avatar {
           cursor: pointer;
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .user-avatar-default {
+          cursor: pointer;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #fff;
+          font-size: 16px;
+          font-weight: 600;
+          user-select: none;
         }
 
         .el-icon-caret-bottom {
