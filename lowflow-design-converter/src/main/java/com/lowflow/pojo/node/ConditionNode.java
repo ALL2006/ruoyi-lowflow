@@ -39,27 +39,27 @@ public class ConditionNode extends Node {
 
     {
         // 等于
-        operatorMap.put("eq", "var:eq(%s, %s)");
+        operatorMap.put("eq", "%s == %s");
         // 不等于
-        operatorMap.put("ne", "var:notEquals(%s, %s)");
+        operatorMap.put("ne", "%s != %s");
         // 包含
-        operatorMap.put("in", "var:containsAny(%s, %s)");
+        operatorMap.put("in", "%s.contains(%s)");
         // 不包含
-        operatorMap.put("ni", "var:notContainsAny(%s, %s)");
+        operatorMap.put("ni", "!%s.contains(%s)");
         // 为空
-        operatorMap.put("ul", "var:isNull(%s)");
+        operatorMap.put("ul", "%s == null || %s == ''");
         // 不为空
-        operatorMap.put("nu", "var:isNotNull(%s)");
+        operatorMap.put("nu", "%s != null && %s != ''");
         // 字符包含
-        operatorMap.put("lk", "var:contains(%s, %s)");
+        operatorMap.put("lk", "%s.contains(%s)");
         // 大于
-        operatorMap.put("gt", "var:gt(%s, %s)");
+        operatorMap.put("gt", "%s > %s");
         // 小于
-        operatorMap.put("lt", "var:lt(%s, %s)");
+        operatorMap.put("lt", "%s < %s");
         // 小于或等于
-        operatorMap.put("le", "var:lte(%s, %s)");
+        operatorMap.put("le", "%s <= %s");
         // 大于或等于
-        operatorMap.put("ge", "var:gte(%s, %s)");
+        operatorMap.put("ge", "%s >= %s");
     }
 
     private boolean isFieldNameAllowed(String fieldName) {

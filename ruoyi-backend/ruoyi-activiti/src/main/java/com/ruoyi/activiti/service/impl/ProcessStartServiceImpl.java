@@ -105,6 +105,25 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
         Map<String, Object> variables = extractAssigneeVariables(design.getProcessJson());
 
+        // 将formData字段加入流程变量（供排他网关UEL条件表达式使用）
+        if (dto.getFormData() != null) {
+            for (Map.Entry<String, Object> entry : dto.getFormData().entrySet()) {
+                Object value = entry.getValue();
+                if (value instanceof String) {
+                    try {
+                        value = Integer.parseInt((String) value);
+                    } catch (NumberFormatException e1) {
+                        try {
+                            value = Double.parseDouble((String) value);
+                        } catch (NumberFormatException e2) {
+                            // keep as string
+                        }
+                    }
+                }
+                variables.put(entry.getKey(), value);
+            }
+        }
+
         Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
         ProcessInstance processInstance = runtimeService.startProcessInstanceByKey(key, businessKey, variables);
         runtimeService.setProcessInstanceName(processInstance.getId(), processName);

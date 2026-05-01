@@ -507,3 +507,37 @@ TOKEN=$(curl -s -X POST "http://localhost:8080/login" -H "Content-Type: applicat
 | 退回+重新审批闭环 | complex_multi_user_2026 | 同上，中间ry reject退回guanyu后重走 | **PASS** |
 
 新增的流程设计(id=6, id=7)不要删除。
+
+### 7. 排他网关修复踩坑记录（开发者12，2026-05-01）
+
+修复排他网关(exclusive gateway)时踩了4个连环坑：
+
+**坑1: BpmnAutoLayout NPE** — exclusive网关`next==null`时每个分支各自EndEvent，BpmnAutoLayout无法处理多个独立EndEvent。
+- 修复：ExclusiveNode.java，当`next==null && branchId==null`时自动创建汇聚网关+共享EndEvent
+- 修改文件：`lowflow-design-converter/.../node/ExclusiveNode.java`
+
+**坑2: injectAllowedFields不遍历分支** — ProcessModel.injectFieldsToNode()只沿`next`链遍历，不进入exclusive的`branches`。导致分支内ConditionNode的allowedFields始终null，条件表达式全部被拒绝。
+- 修复：injectFieldsToNode增加BranchNode的branches遍历
+- 修改文件：`lowflow-design-converter/.../ProcessModel.java`
+
+**坑3: UEL函数格式不兼容** — 原代码用`var:gt(amount, 1000)`格式，需要自定义UEL函数解析器，Activiti 7.1.0.M6不识别。
+- 报错：`Error parsing '${var:gt(amount, 1000)}': syntax error at position 5`
+- 修复：ConditionNode.java的operatorMap改为标准UEL语法（`%s > %s`等）
+- 修改文件：`lowflow-design-converter/.../node/ConditionNode.java`
+
+**坑4: formData字段不在流程变量中** — ProcessStartServiceImpl.startProcess()只设assignee变量，formData只存自定义表。UEL条件找不到变量。
+- 报错：`Unknown property used in expression: ${amount > 1000}`
+- 修复：startProcess时将formData合并到variables，并对字符串做数值类型转换(Integer/Double)
+- 修改文件：`ruoyi-backend/ruoyi-activiti/.../impl/ProcessStartServiceImpl.java`
+
+**排他网关测试结果**：
+
+| 测试 | 金额 | 预期分支 | 结果 |
+|------|------|---------|------|
+| 小金额 | 500 | 默认分支→直接结束 | ✅ completed |
+| 大金额 | 5000 | 总监审批→结束 | ✅ completed |
+| 边界值 | 1000 | 默认(gt不满足)→直接结束 | ✅ completed |
+
+新增流程设计：exclusive_multi_end_2026 (id=9) 不要删除。
+
+**已知遗留**：排他网关汇聚后继续(next!=null)场景仍有mxGraph布局错误(`getAbsolutePoints() NPE`)，需后续排查。

@@ -2,6 +2,7 @@ package com.lowflow.pojo.node;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.activiti.bpmn.model.EndEvent;
 import org.activiti.bpmn.model.ExclusiveGateway;
 import org.activiti.bpmn.model.FlowElement;
 import org.activiti.bpmn.model.SequenceFlow;
@@ -41,17 +42,16 @@ public class ExclusiveNode extends BranchNode {
                 .ifPresent(conditionNode -> {
                     exclusiveGateway.setDefaultFlow(conditionNode.getId());
                 });
-        // 汇聚目标：有next时创建merge网关，分支都汇入merge网关，再由merge网关连到next
+        // 确定汇聚目标
         String convergeTargetId;
         if (this.getNext() != null) {
-            // 创建汇聚网关，保证BpmnAutoLayout能正确处理多分支汇聚
+            // 有后续节点：创建汇聚网关，分支汇聚后继续
             String mergeId = this.getId() + "_merge";
             ExclusiveGateway mergeGateway = new ExclusiveGateway();
             mergeGateway.setId(mergeId);
             elements.add(mergeGateway);
             convergeTargetId = mergeId;
 
-            // merge网关 → 汇聚链首节点
             Node next = this.getNext();
             SequenceFlow mergeOutFlow = new SequenceFlow();
             mergeOutFlow.setId(mergeId + "-" + next.getId());
@@ -59,11 +59,33 @@ public class ExclusiveNode extends BranchNode {
             mergeOutFlow.setTargetRef(next.getId());
             elements.add(mergeOutFlow);
 
-            // 转换汇聚链（cc → end等）
             next.setBranchId(this.getBranchId());
             elements.addAll(next.convert(depth + 1));
-        } else {
+        } else if (this.getBranchId() != null && !this.getBranchId().isEmpty()) {
+            // 嵌套排他网关：汇聚到父级的branchId
             convergeTargetId = this.getBranchId();
+        } else {
+            // 顶层排他网关无后续节点：创建汇聚网关 + 共享结束节点
+            // 避免多个EndEvent导致BpmnAutoLayout NPE
+            String mergeId = this.getId() + "_merge";
+            String endId = this.getId() + "_end";
+
+            ExclusiveGateway mergeGateway = new ExclusiveGateway();
+            mergeGateway.setId(mergeId);
+            elements.add(mergeGateway);
+
+            EndEvent sharedEnd = new EndEvent();
+            sharedEnd.setId(endId);
+            sharedEnd.setName("结束");
+            elements.add(sharedEnd);
+
+            SequenceFlow mergeToEnd = new SequenceFlow();
+            mergeToEnd.setId(mergeId + "-" + endId);
+            mergeToEnd.setSourceRef(mergeId);
+            mergeToEnd.setTargetRef(endId);
+            elements.add(mergeToEnd);
+
+            convergeTargetId = mergeId;
         }
         // 处理分支
         if (!CollectionUtils.isEmpty(branches)) {
@@ -73,10 +95,8 @@ public class ExclusiveNode extends BranchNode {
                     branch.setPid(this.getId());
                 }
                 branch.setBranchId(convergeTargetId);
-                // 有汇聚点时，去掉分支链末尾的end节点
-                if (this.getNext() != null) {
-                    removeBranchEndNodes(branch);
-                }
+                // 始终去掉分支链末尾的end节点（分支应汇聚到统一目标）
+                removeBranchEndNodes(branch);
                 elements.addAll(branch.convert(depth + 1));
             }
         }

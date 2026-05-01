@@ -3,6 +3,7 @@ package com.lowflow.pojo;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.lowflow.pojo.node.BranchNode;
 import com.lowflow.pojo.node.ConditionNode;
 import com.lowflow.pojo.node.Node;
 import lombok.Data;
@@ -11,8 +12,8 @@ import org.activiti.bpmn.model.BpmnModel;
 import org.activiti.bpmn.model.FlowElement;
 import org.activiti.bpmn.model.Process;
 
-import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Set;
 
 /**
@@ -73,6 +74,15 @@ public class ProcessModel{
         if (node == null) return;
         if (node instanceof ConditionNode) {
             ((ConditionNode) node).setAllowedFields(fieldNames);
+        }
+        // 遍历排他网关/分支节点的所有分支
+        if (node instanceof BranchNode) {
+            List<ConditionNode> branches = ((BranchNode) node).getBranches();
+            if (branches != null) {
+                for (ConditionNode branch : branches) {
+                    injectFieldsToNode(branch, fieldNames);
+                }
+            }
         }
         if (node.getNext() != null) {
             injectFieldsToNode(node.getNext(), fieldNames);
