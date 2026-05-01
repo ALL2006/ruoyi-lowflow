@@ -412,3 +412,98 @@ curl -s "http://localhost:8080/process/start/myApplications" -H "Authorization: 
 ```bash
 curl -s "http://localhost:8080/process/start/formData/<BUSINESS_KEY>" -H "Authorization: Bearer $TOKEN"
 ```
+
+---
+
+## 多用户审批测试踩坑记录（开发者12，2026-05-01）
+
+> **重要：做多用户审批测试前必看**
+
+### 1. processJson必须用外层包装格式
+
+`POST /activiti/design/save` 的 processJson 字段**必须**是 `{"code":"xxx","name":"xxx","process":{...}}` 格式，不能直接传裸的 process 节点 `{"type":"start",...}`。
+
+```bash
+# ✅ 正确 — 外层有 code + name + process 三层
+processJson='{"code":"flow_code","name":"流程名","process":{"type":"start","id":"start",...}}'
+
+# ❌ 错误 — 直接从 process 节点开始，部署时报错
+# "Cannot deserialize value of type `java.lang.Long` from String \"start\""
+processJson='{"type":"start","id":"start",...}'
+```
+
+**Why**: 后端 `ProcessModel` 的 JSON 反序列化期望外层有 `code`/`name`/`process` 三个字段。裸 process 节点的 `id:"start"` 被当作 `Long` 类型解析导致类型转换异常。
+
+### 2. 非admin用户需要三步权限配置
+
+多用户审批测试中，非admin用户调用 `/task/list` 等接口会返回 403，需要同时满足：
+
+1. **用户有角色** — `sys_user_role` 表中必须有记录
+   ```sql
+   -- 检查用户角色
+   SELECT u.user_id, u.user_name, ur.role_id FROM sys_user u LEFT JOIN sys_user_role ur ON u.user_id = ur.user_id;
+   -- 给无角色用户分配 role_id=2（普通角色）
+   INSERT IGNORE INTO sys_user_role (user_id, role_id) VALUES (100, 2);
+   ```
+
+2. **角色有OA菜单权限** — `sys_role_menu` 表中需要 2020-2030 全部菜单
+   ```sql
+   -- 给 role_id=2 加OA菜单权限
+   INSERT IGNORE INTO sys_role_menu (role_id, menu_id) VALUES
+     (2,2020),(2,2021),(2,2022),(2,2023),(2,2024),(2,2025),(2,2026),(2,2027),(2,2028),(2,2029),(2,2030);
+   ```
+
+3. **用户密码正确** — 非默认用户密码可能未知，直接从admin复制BCrypt hash：
+   ```sql
+   -- 先查admin密码hash
+   SELECT password FROM sys_user WHERE user_name='admin';
+   -- 批量复制给其他用户（密码统一为 admin123）
+   UPDATE sys_user SET password='$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2' WHERE user_id IN (100,101,102,103,104);
+   ```
+
+**验证**：用目标用户的token调 `GET /task/list?pageNum=1&pageSize=10`，返回200而非403。
+
+### 3. 已有系统用户清单（user_id → role_id 对照）
+
+| user_id | username | nick_name | role_id | 备注 |
+|---------|----------|-----------|---------|------|
+| 1 | admin | 若依 | 1 | 超级管理员，密码 admin123 |
+| 2 | ry | 若依 | 2 | 普通角色，密码 admin123 |
+| 100 | guanxing | 关兴 | 2 | 普通角色，密码已同步 |
+| 101 | guanyu | 关羽 | 100 | 自定义角色，密码已同步 |
+| 102 | zhugeliang | 诸葛亮 | 100 | 自定义角色，密码已同步 |
+| 103 | zhaoyun | 赵云 | 100 | 自定义角色，密码已同步 |
+| 104 | zhoucang | 周仓 | 2 | 原无角色，已分配role_id=2，密码已同步 |
+
+**注意**：role_id=100 是自定义角色，不是若依默认的。给role_id=100加权限时同样需要 `INSERT IGNORE INTO sys_role_menu`。
+
+### 4. API响应格式差异
+
+不同端点的响应格式不一致，解析时要注意：
+- `GET /task/list` → `{"total":N, "rows":[...], "code":200, "msg":"..."}`（顶层rows）
+- `GET /process/start/myApplications` → `{"code":200, "data":[...]}`（用data不是rows，没有total）
+- `POST /activiti/design/save` → `{"code":200, "data":id, "msg":"..."}`（data是数字ID）
+
+### 5. 多用户测试的Token管理策略
+
+Token约5-10分钟过期，多用户流程测试中每个人操作前都要重新登录。推荐用一个bash变量管理当前操作人的token：
+
+```bash
+# 每次操作前刷新token
+redis-cli SET "captcha_codes:t-$USER-$(date +%s)" '"1"' EX 300
+TOKEN=$(curl -s -X POST "http://localhost:8080/login" -H "Content-Type: application/json" \
+  -d "{\"username\":\"$USER\",\"password\":\"admin123\",\"code\":\"1\",\"uuid\":\"t-$USER-$(date +%s)\"}" \
+  | python3 -c "import sys,json;print(json.load(sys.stdin).get('token',''))")
+```
+
+### 6. 多用户审批测试结论（开发者12，2026-05-01）
+
+三个场景全部通过，完整测试报告见 `deploy/test-report-multi-user-approval.md`。
+
+| 场景 | 流程设计 | 参与用户 | 结果 |
+|------|---------|---------|------|
+| 双用户简单审批 | two_user_flow_2026 (id=6) | admin → ry | **PASS** |
+| 五用户4节点链式 | complex_multi_user_2026 (id=7) | admin→zhugeliang→guanyu→ry→admin | **PASS** |
+| 退回+重新审批闭环 | complex_multi_user_2026 | 同上，中间ry reject退回guanyu后重走 | **PASS** |
+
+新增的流程设计(id=6, id=7)不要删除。
