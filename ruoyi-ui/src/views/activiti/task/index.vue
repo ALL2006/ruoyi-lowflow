@@ -39,6 +39,7 @@
           ref="dynamicFormRenderer"
           :formJson="dynamicFormJson"
           :formData="dynamicFormData"
+          :fieldPermissions="dynamicFieldPermissions"
           mode="readonly"
         />
         <el-divider />
@@ -160,6 +161,7 @@
         showDynamicForm: false,
         dynamicFormJson: '',
         dynamicFormData: {},
+        dynamicFieldPermissions: {},
         // 退回相关
         rejectOpen: false,
         rejectComment: '',
@@ -199,6 +201,7 @@
         this.showDynamicForm = false;
         this.dynamicFormJson = '';
         this.dynamicFormData = {};
+        this.dynamicFieldPermissions = {};
         this.resetForm("form");
       },
 
@@ -215,6 +218,7 @@
             // 动态流程：用 FormRenderer 显示申请表单
             this.dynamicFormJson = startRes.data.formJson;
             this.dynamicFormData = this.buildFormDataMap(startRes.data.formData);
+            this.dynamicFieldPermissions = startRes.data.fieldPermissions || {};
             this.showDynamicForm = true;
             // 仍需获取审批意见表单
             this.loadApprovalForm(row.id);

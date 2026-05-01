@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.activiti.mapper.WfOperationLogMapper">
+
+    <insert id="insert" parameterType="com.ruoyi.activiti.domain.WfOperationLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wf_operation_log (operation_type, operator_id, operator_name, process_instance_id, task_id, business_key, design_id, detail, created_time)
+        VALUES (#{operationType}, #{operatorId}, #{operatorName}, #{processInstanceId}, #{taskId}, #{businessKey}, #{designId}, #{detail}, #{createdTime})
+    </insert>
+
+    <select id="selectByBusinessKey" resultType="com.ruoyi.activiti.domain.WfOperationLog">
+        SELECT id, operation_type, operator_id, operator_name, process_instance_id, task_id, business_key, design_id, detail, created_time
+        FROM wf_operation_log WHERE business_key = #{businessKey} ORDER BY created_time DESC
+    </select>
+
+    <select id="selectByProcessInstanceId" resultType="com.ruoyi.activiti.domain.WfOperationLog">
+        SELECT id, operation_type, operator_id, operator_name, process_instance_id, task_id, business_key, design_id, detail, created_time
+        FROM wf_operation_log WHERE process_instance_id = #{processInstanceId} ORDER BY created_time DESC
+    </select>
+
+    <select id="selectRecent" resultType="com.ruoyi.activiti.domain.WfOperationLog">
+        SELECT id, operation_type, operator_id, operator_name, process_instance_id, task_id, business_key, design_id, detail, created_time
+        FROM wf_operation_log ORDER BY created_time DESC LIMIT #{limit}
+    </select>
+
+</mapper>

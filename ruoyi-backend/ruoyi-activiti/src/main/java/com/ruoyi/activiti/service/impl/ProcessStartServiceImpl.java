@@ -6,11 +6,15 @@ import com.alibaba.fastjson.JSONObject;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
 import com.ruoyi.activiti.domain.WfFormVersion;
+import com.ruoyi.activiti.domain.WfFormData;
+import com.ruoyi.activiti.domain.WfOperationLog;
 import com.ruoyi.activiti.domain.dto.StartProcessDTO;
 import com.ruoyi.activiti.domain.vo.DeployedProcessVO;
 import com.ruoyi.activiti.domain.vo.MyApplicationVO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.mapper.WfFormVersionMapper;
+import com.ruoyi.activiti.mapper.WfFormDataMapper;
+import com.ruoyi.activiti.mapper.WfOperationLogMapper;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.IProcessStartService;
 import com.ruoyi.activiti.service.ISysNotificationService;
@@ -62,6 +66,12 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
     @Autowired
     private ISysNotificationService notificationService;
+
+    @Autowired
+    private WfFormDataMapper wfFormDataMapper;
+
+    @Autowired
+    private WfOperationLogMapper wfOperationLogMapper;
 
     @Override
     public List<DeployedProcessVO> listDeployableProcesses() {
@@ -142,6 +152,12 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         runtimeService.setVariable(processInstance.getId(), "_formJsonSnapshot", formJsonSnapshot);
 
         saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
+
+        // P1-1: 保存结构化表单数据
+        saveStructuredFormData(processInstance.getId(), businessKey, design.getId(), design.getFormJson(), dto.getFormData(), "提交申请");
+
+        // P1-2: 记录操作日志
+        saveOperationLog("START", processInstance.getId(), null, businessKey, design.getId(), "发起流程: " + processName);
 
         // 通知第一个审批人
         try {
@@ -376,6 +392,78 @@ public class ProcessStartServiceImpl implements IProcessStartService {
             for (int i = 0; i < branches.size(); i++) {
                 collectAssigneeVariables(branches.getJSONObject(i), variables);
             }
+        }
+    }
+
+    private void saveStructuredFormData(String processInstanceId, String businessKey, Long designId, String formJsonStr, Map<String, Object> formData, String nodeName) {
+        if (formData == null || formData.isEmpty()) return;
+
+        Map<String, String[]> fieldMetaMap = new HashMap<>();
+        try {
+            JSONObject formJson = JSON.parseObject(formJsonStr);
+            JSONArray drawingList = formJson.getJSONArray("drawingList");
+            if (drawingList != null) {
+                extractFieldMeta(drawingList, fieldMetaMap);
+            }
+        } catch (Exception e) {
+            log.warn("解析formJson字段元数据失败: {}", e.getMessage());
+        }
+
+        List<WfFormData> list = new ArrayList<>();
+        for (Map.Entry<String, Object> entry : formData.entrySet()) {
+            WfFormData fd = new WfFormData();
+            fd.setProcessInstanceId(processInstanceId);
+            fd.setBusinessKey(businessKey);
+            fd.setDesignId(designId);
+            fd.setFieldKey(entry.getKey());
+            String[] meta = fieldMetaMap.get(entry.getKey());
+            if (meta != null) {
+                fd.setFieldLabel(meta[0]);
+                fd.setFieldType(meta[1]);
+            }
+            fd.setFieldValue(entry.getValue() != null ? String.valueOf(entry.getValue()) : "");
+            fd.setNodeName(nodeName);
+            fd.setOperator(SecurityUtils.getUsername());
+            fd.setCreatedTime(new Date());
+            list.add(fd);
+        }
+        if (!list.isEmpty()) {
+            wfFormDataMapper.batchInsert(list);
+        }
+    }
+
+    private void extractFieldMeta(JSONArray drawingList, Map<String, String[]> fieldMetaMap) {
+        for (int i = 0; i < drawingList.size(); i++) {
+            JSONObject item = drawingList.getJSONObject(i);
+            String vModel = item.getString("vModel");
+            if (StringUtils.isNotEmpty(vModel)) {
+                String label = item.getString("label");
+                String tag = item.getString("tag");
+                String type = item.getString("type");
+                fieldMetaMap.put(vModel, new String[]{label != null ? label : vModel, tag != null ? tag : (type != null ? type : "")});
+            }
+            JSONArray children = item.getJSONArray("children");
+            if (children != null) {
+                extractFieldMeta(children, fieldMetaMap);
+            }
+        }
+    }
+
+    private void saveOperationLog(String operationType, String processInstanceId, String taskId, String businessKey, Long designId, String detail) {
+        try {
+            WfOperationLog logEntry = new WfOperationLog();
+            logEntry.setOperationType(operationType);
+            logEntry.setOperatorId(String.valueOf(SecurityUtils.getLoginUser().getUser().getUserId()));
+            logEntry.setOperatorName(SecurityUtils.getUsername());
+            logEntry.setProcessInstanceId(processInstanceId);
+            logEntry.setTaskId(taskId);
+            logEntry.setBusinessKey(businessKey);
+            logEntry.setDesignId(designId);
+            logEntry.setDetail(detail);
+            logEntry.setCreatedTime(new Date());
+            wfOperationLogMapper.insert(logEntry);
+        } catch (Exception e) {
+            log.warn("记录操作日志失败: {}", e.getMessage());
         }
     }
 }

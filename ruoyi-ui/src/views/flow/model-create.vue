@@ -164,6 +164,14 @@ export default {
           if (!this.modelData.id && res.data) {
             this.modelData.id = res.data
           }
+        } else if (res.msg && res.msg.includes('已被其他人修改')) {
+          this.$confirm('数据已被其他人修改，是否刷新加载最新数据？', '保存冲突', {
+            confirmButtonText: '刷新',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            if (this.modelData.id) this.loadModel(this.modelData.id)
+          })
         } else {
           this.$message.error(res.msg || '保存失败')
         }

@@ -4,6 +4,7 @@ import com.github.pagehelper.Page;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
 import com.ruoyi.activiti.domain.WfNodeFieldPermission;
+import com.ruoyi.activiti.domain.WfOperationLog;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
@@ -11,6 +12,7 @@ import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
 import com.ruoyi.activiti.domain.dto.TaskTransferDTO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.mapper.WfNodeFieldPermissionMapper;
+import com.ruoyi.activiti.mapper.WfOperationLogMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.ISysNotificationService;
@@ -77,6 +79,9 @@ public class ActTaskServiceImpl implements IActTaskService {
 
     @Autowired
     private ISysNotificationService notificationService;
+
+    @Autowired
+    private WfOperationLogMapper wfOperationLogMapper;
 
     @Override
     public Page<ActTaskDTO> selectProcessDefinitionList(PageDomain pageDomain) {
@@ -278,6 +283,11 @@ public class ActTaskServiceImpl implements IActTaskService {
 
         taskService.complete(taskID, hasVariables ? variables : null);
 
+        // P1-2: 记录审批操作日志
+        String action = "reject".equals(dto.getAction()) ? "REJECT" : "APPROVE";
+        String detail = action + " " + task.getName() + (StringUtils.isNotEmpty(dto.getComment()) ? ": " + dto.getComment() : "");
+        saveOperationLog(action, task.getProcessInstanceId(), taskID, processInstance.getBusinessKey(), null, detail);
+
         // 审批后通知下一个审批人
         try {
             List<org.activiti.engine.task.Task> nextTasks = taskService.createTaskQuery()
@@ -356,6 +366,9 @@ public class ActTaskServiceImpl implements IActTaskService {
             }
             return null;
         });
+
+        // P1-2: 记录退回操作日志
+        saveOperationLog("REJECT", processInstanceId, taskID, null, null, "退回任务 " + task.getName() + "到" + ("start".equals(dto.getTarget()) ? "发起人" : "上一步") + ": " + comment);
     }
 
     private String findFirstUserTask(String processDefinitionId) {
@@ -430,5 +443,26 @@ public class ActTaskServiceImpl implements IActTaskService {
                     taskID
             );
         } catch (NumberFormatException ignored) {}
+
+        // P1-2: 记录转办操作日志
+        saveOperationLog("TRANSFER", task.getProcessInstanceId(), taskID, null, null, "转办任务 " + task.getName() + "给用户" + dto.getTargetUserId() + ": " + comment);
+    }
+
+    private void saveOperationLog(String operationType, String processInstanceId, String taskId, String businessKey, Long designId, String detail) {
+        try {
+            WfOperationLog logEntry = new WfOperationLog();
+            logEntry.setOperationType(operationType);
+            logEntry.setOperatorId(String.valueOf(SecurityUtils.getLoginUser().getUser().getUserId()));
+            logEntry.setOperatorName(SecurityUtils.getUsername());
+            logEntry.setProcessInstanceId(processInstanceId);
+            logEntry.setTaskId(taskId);
+            logEntry.setBusinessKey(businessKey);
+            logEntry.setDesignId(designId);
+            logEntry.setDetail(detail);
+            logEntry.setCreatedTime(new java.util.Date());
+            wfOperationLogMapper.insert(logEntry);
+        } catch (Exception e) {
+            log.warn("记录操作日志失败: {}", e.getMessage());
+        }
     }
 }

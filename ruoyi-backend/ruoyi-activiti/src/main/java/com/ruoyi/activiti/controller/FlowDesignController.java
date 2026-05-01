@@ -2,7 +2,9 @@ package com.ruoyi.activiti.controller;
 
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.WfNodeFieldPermission;
+import com.ruoyi.activiti.mapper.WfFormDataMapper;
 import com.ruoyi.activiti.mapper.WfNodeFieldPermissionMapper;
+import com.ruoyi.activiti.mapper.WfOperationLogMapper;
 import com.ruoyi.activiti.service.IActFlowDesignService;
 import com.ruoyi.activiti.util.XssCleanUtil;
 import com.ruoyi.common.annotation.Log;
@@ -29,6 +31,12 @@ public class FlowDesignController extends BaseController {
 
     @Autowired
     private WfNodeFieldPermissionMapper fieldPermissionMapper;
+
+    @Autowired
+    private WfFormDataMapper wfFormDataMapper;
+
+    @Autowired
+    private WfOperationLogMapper wfOperationLogMapper;
 
     @PreAuthorize("@ss.hasPermi('flow:design:list')")
     @GetMapping("/list")
@@ -125,5 +133,34 @@ public class FlowDesignController extends BaseController {
             return AjaxResult.success(fieldPermissionMapper.selectByDesignIdAndNode(designId, nodeId));
         }
         return AjaxResult.success(fieldPermissionMapper.selectByDesignId(designId));
+    }
+
+    // ======== P1-1: 统计接口 ========
+
+    @PreAuthorize("@ss.hasPermi('flow:design:query')")
+    @GetMapping("/stats/count")
+    public AjaxResult statsByDesign(@RequestParam("designId") Long designId) {
+        List<Map<String, Object>> stats = wfFormDataMapper.countByDesignId(designId);
+        return AjaxResult.success(stats);
+    }
+
+    @PreAuthorize("@ss.hasPermi('flow:design:query')")
+    @GetMapping("/stats/field")
+    public AjaxResult fieldStats(@RequestParam("designId") Long designId,
+                                 @RequestParam("fieldKey") String fieldKey) {
+        List<Map<String, Object>> stats = wfFormDataMapper.fieldStats(designId, fieldKey);
+        return AjaxResult.success(stats);
+    }
+
+    // ======== P1-2: 操作日志查询 ========
+
+    @GetMapping("/operation-log/list")
+    public AjaxResult operationLogs(@RequestParam("businessKey") String businessKey) {
+        return AjaxResult.success(wfOperationLogMapper.selectByBusinessKey(businessKey));
+    }
+
+    @GetMapping("/operation-log/recent")
+    public AjaxResult recentOperationLogs(@RequestParam(value = "limit", defaultValue = "50") int limit) {
+        return AjaxResult.success(wfOperationLogMapper.selectRecent(limit));
     }
 }

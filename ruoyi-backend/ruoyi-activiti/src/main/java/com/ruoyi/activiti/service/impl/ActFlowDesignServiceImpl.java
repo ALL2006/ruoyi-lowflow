@@ -74,7 +74,11 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
     public int updateActFlowDesign(ActFlowDesign actFlowDesign) {
         actFlowDesign.setUpdateBy(SecurityUtils.getUsername());
         actFlowDesign.setUpdateTime(new Date());
-        return actFlowDesignMapper.updateActFlowDesign(actFlowDesign);
+        int rows = actFlowDesignMapper.updateActFlowDesign(actFlowDesign);
+        if (rows == 0 && actFlowDesign.getVersion() != null) {
+            throw new RuntimeException("数据已被其他人修改，请刷新后重试");
+        }
+        return rows;
     }
 
     @Override

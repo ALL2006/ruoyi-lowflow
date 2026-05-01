@@ -17,12 +17,14 @@
 
     <dependencies>
 
-        <!-- spring-boot-devtools -->
+        <!-- spring-boot-devtools（生产环境不需要，排除）-->
+        <!--
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
-            <optional>true</optional> <!-- 表示依赖不会传递 -->
+            <optional>true</optional>
         </dependency>
+        -->
 
         <!-- swagger2-->
         <dependency>
@@ -61,11 +63,13 @@
             <artifactId>ruoyi-framework</artifactId>
         </dependency>
 
-        <!-- 定时任务-->
+        <!-- 定时任务（OA不需要，排除避免Quartz崩溃）-->
+        <!--
         <dependency>
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-quartz</artifactId>
         </dependency>
+        -->
 
         <!-- 代码生成-->
         <dependency>
@@ -101,7 +105,7 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-                <version>2.1.1.RELEASE</version>
+                <version>2.7.18</version>
                 <configuration>
                     <fork>true</fork> <!-- 如果没有该配置，devtools不会生效 -->
                 </configuration>

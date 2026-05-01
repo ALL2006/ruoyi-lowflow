@@ -119,7 +119,7 @@
             <if test="processJson != null">process_json = #{processJson},</if>
             <if test="formJson != null">form_json = #{formJson},</if>
             <if test="enable != null">enable = #{enable},</if>
-            <if test="version != null">version = #{version},</if>
+            <if test="version != null">version = version + 1,</if>
             <if test="sort != null">sort = #{sort},</if>
             <if test="groupId != null">group_id = #{groupId},</if>
             <if test="admins != null">admins = #{admins},</if>
@@ -133,7 +133,8 @@
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
-        where id = #{id}
+        where id = #{id} and del_flag = 0
+        <if test="version != null">and version = #{version}</if>
     </update>
 
     <update id="deleteActFlowDesignById" parameterType="Long">

@@ -26,13 +26,14 @@
                 <el-collapse-item :title="item.label || '折叠面板'" :name="item.formId || 'default'">
                   <el-row :gutter="item.gutter || 15">
                     <template v-for="child in item.children">
-                      <el-col :span="child.span || 24" :key="child.renderKey || child.formId">
+                      <el-col v-if="child.vModel && (isFieldHidden(child.vModel) || !isFieldVisible(child))" v-show="false" :span="0" :key="child.renderKey || child.formId" />
+                      <el-col v-else :span="child.span || 24" :key="child.renderKey || child.formId">
                         <template v-if="child.tag === 'el-divider'">
                           <el-divider>{{ child.label }}</el-divider>
                         </template>
                         <template v-else-if="child.vModel">
                           <el-form-item :label="child.label" :prop="child.vModel" :required="child.required">
-                            <field-renderer :conf="child" :value="formValues[child.vModel]" :readonly="isReadonly" @input="val => setFieldValue(child.vModel, val)" />
+                            <field-renderer :conf="child" :value="formValues[child.vModel]" :readonly="isFieldReadonly(child.vModel)" @input="val => setFieldValue(child.vModel, val)" />
                           </el-form-item>
                         </template>
                         <template v-else>
@@ -47,13 +48,14 @@
                 <div slot="header">{{ item.label || '卡片' }}</div>
                 <el-row :gutter="item.gutter || 15">
                   <template v-for="child in item.children">
-                    <el-col :span="child.span || 24" :key="child.renderKey || child.formId">
+                    <el-col v-if="child.vModel && (isFieldHidden(child.vModel) || !isFieldVisible(child))" v-show="false" :span="0" :key="child.renderKey || child.formId" />
+                    <el-col v-else :span="child.span || 24" :key="child.renderKey || child.formId">
                       <template v-if="child.tag === 'el-divider'">
                         <el-divider>{{ child.label }}</el-divider>
                       </template>
                       <template v-else-if="child.vModel">
                         <el-form-item :label="child.label" :prop="child.vModel" :required="child.required">
-                          <field-renderer :conf="child" :value="formValues[child.vModel]" :readonly="isReadonly" @input="val => setFieldValue(child.vModel, val)" />
+                          <field-renderer :conf="child" :value="formValues[child.vModel]" :readonly="isFieldReadonly(child.vModel)" @input="val => setFieldValue(child.vModel, val)" />
                         </el-form-item>
                       </template>
                       <template v-else>
@@ -66,13 +68,14 @@
               <!-- el-row 分栏布局 -->
               <el-row v-else :gutter="item.gutter || 15">
                 <template v-for="child in item.children">
-                  <el-col :span="child.span || 24" :key="child.renderKey || child.formId">
+                  <el-col v-if="child.vModel && (isFieldHidden(child.vModel) || !isFieldVisible(child))" v-show="false" :span="0" :key="child.renderKey || child.formId" />
+                  <el-col v-else :span="child.span || 24" :key="child.renderKey || child.formId">
                     <template v-if="child.tag === 'el-divider'">
                       <el-divider>{{ child.label }}</el-divider>
                     </template>
                     <template v-else-if="child.vModel">
                       <el-form-item :label="child.label" :prop="child.vModel" :required="child.required">
-                        <field-renderer :conf="child" :value="formValues[child.vModel]" :readonly="isReadonly" @input="val => setFieldValue(child.vModel, val)" />
+                        <field-renderer :conf="child" :value="formValues[child.vModel]" :readonly="isFieldReadonly(child.vModel)" @input="val => setFieldValue(child.vModel, val)" />
                       </el-form-item>
                     </template>
                     <template v-else>
@@ -82,12 +85,14 @@
                 </template>
               </el-row>
             </el-col>
-            <!-- 普通字段（有 vModel） -->
-            <el-col v-else-if="item.vModel" :span="item.span || 24" :key="item.renderKey || item.formId || onlyKey">
+            <!-- 普通字段（有 vModel）— hidden/visibleOn不满足时不渲染 -->
+            <el-col v-else-if="item.vModel && !isFieldHidden(item.vModel) && isFieldVisible(item)" :span="item.span || 24" :key="item.renderKey || item.formId || onlyKey">
               <el-form-item :label="item.label" :prop="item.vModel" :required="item.required">
-                <field-renderer :conf="item" :value="formValues[item.vModel]" :readonly="isReadonly" @input="val => setFieldValue(item.vModel, val)" />
+                <field-renderer :conf="item" :value="formValues[item.vModel]" :readonly="isFieldReadonly(item.vModel)" @input="val => setFieldValue(item.vModel, val)" />
               </el-form-item>
             </el-col>
+            <!-- hidden 或 visibleOn 不满足的字段占位 -->
+            <el-col v-else-if="item.vModel" v-show="false" :span="0" :key="item.renderKey || item.formId || onlyKey" />
             <!-- 无 vModel 的独立高级字段 -->
             <el-col v-else :span="item.span || 24" :key="item.renderKey || item.formId || onlyKey">
               <field-renderer :conf="item" :value="undefined" :readonly="isReadonly" @input="() => {}" />
@@ -136,7 +141,10 @@ const FieldRenderer = {
       }
       if (c.tag === 'el-upload') {
         const files = Array.isArray(this.value) ? this.value : (this.value ? String(this.value).split(',') : [])
-        return h('span', files.length > 0 ? files.join('、') : '无附件')
+        return h('div', files.length > 0 ? files.map(f => h('a', {
+          style: { display: 'block', color: '#1890ff', fontSize: '13px', marginBottom: '4px' },
+          attrs: { href: f, target: '_blank' }
+        }, f.split('/').pop() || f)) : [h('span', '无附件')])
       }
       if (c.tag === 'el-divider') {
         return h('el-divider', c.label || '')
@@ -237,10 +245,43 @@ const FieldRenderer = {
     if (c.tag === 'el-upload') {
       if (this.readonly) {
         const files = Array.isArray(this.value) ? this.value : (this.value ? String(this.value).split(',') : [])
-        return h('span', files.length > 0 ? files.join('、') : '无附件')
+        return h('div', files.length > 0 ? files.map(f => h('a', {
+          style: { display: 'block', color: '#1890ff', fontSize: '13px', marginBottom: '4px' },
+          attrs: { href: f, target: '_blank' }
+        }, f.split('/').pop() || f)) : [h('span', '无附件')])
       }
+      const self = this
       return h('el-upload', {
-        props: { action: c.action || '#', 'list-type': c['list-type'] || 'text', 'auto-upload': false, disabled, multiple: c.multiple || false }
+        props: {
+          action: process.env.VUE_APP_BASE_API + '/common/upload',
+          headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+          'list-type': c['list-type'] || 'text',
+          'auto-upload': true,
+          disabled,
+          multiple: c.multiple || false,
+          'file-list': []
+        },
+        on: {
+          'on-success': (response, file, fileList) => {
+            if (response.code === 200) {
+              const current = Array.isArray(self.modelVal) ? [...self.modelVal] : (self.modelVal ? String(self.modelVal).split(',') : [])
+              current.push(response.fileName)
+              self.modelVal = current.join(',')
+            } else {
+              self.$message && self.$message.error(response.msg || '上传失败')
+            }
+          },
+          'on-remove': (file, fileList) => {
+            const current = Array.isArray(self.modelVal) ? [...self.modelVal] : (self.modelVal ? String(self.modelVal).split(',') : [])
+            const name = file.response && file.response.fileName ? file.response.fileName : file.name
+            const idx = current.indexOf(name)
+            if (idx > -1) current.splice(idx, 1)
+            self.modelVal = current.join(',')
+          },
+          'on-error': () => {
+            self.$message && self.$message.error('上传失败')
+          }
+        }
       }, [h('el-button', { props: { size: 'small', type: 'primary' } }, c.buttonText || '点击上传')])
     }
     if (c.tag === 'el-divider') {
@@ -283,7 +324,8 @@ export default {
   props: {
     formJson: { type: [String, Object], required: true },
     formData: { type: Object, default: () => ({}) },
-    mode: { type: String, default: 'fill', validator: v => ['fill', 'readonly'].includes(v) }
+    mode: { type: String, default: 'fill', validator: v => ['fill', 'readonly'].includes(v) },
+    fieldPermissions: { type: Object, default: () => ({}) }
   },
   data() {
     return {
@@ -306,6 +348,29 @@ export default {
     }
   },
   methods: {
+    getFieldPermission(vModel) {
+      if (!vModel || !this.fieldPermissions) return null
+      return this.fieldPermissions[vModel] || null
+    },
+    isFieldHidden(vModel) {
+      return this.getFieldPermission(vModel) === 'hidden'
+    },
+    isFieldReadonly(vModel) {
+      return this.isReadonly || this.getFieldPermission(vModel) === 'readonly'
+    },
+    isFieldVisible(item) {
+      if (!item.visibleOn) return true
+      const rule = item.visibleOn
+      const currentVal = this.formValues[rule.field]
+      switch (rule.op) {
+        case 'eq': return currentVal === rule.value
+        case 'neq': return currentVal !== rule.value
+        case 'contains': return String(currentVal || '').indexOf(rule.value) !== -1
+        case 'empty': return !currentVal
+        case 'notEmpty': return !!currentVal
+        default: return true
+      }
+    },
     initForm() {
       let parsed = {}
       if (typeof this.formJson === 'string') {

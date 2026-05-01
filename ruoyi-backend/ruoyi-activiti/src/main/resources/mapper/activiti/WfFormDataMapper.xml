@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.activiti.mapper.WfFormDataMapper">
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO wf_form_data (process_instance_id, business_key, design_id, field_key, field_label, field_value, field_type, node_name, operator, created_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.processInstanceId}, #{item.businessKey}, #{item.designId}, #{item.fieldKey}, #{item.fieldLabel}, #{item.fieldValue}, #{item.fieldType}, #{item.nodeName}, #{item.operator}, #{item.createdTime})
+        </foreach>
+    </insert>
+
+    <select id="selectByBusinessKey" resultType="com.ruoyi.activiti.domain.WfFormData">
+        SELECT id, process_instance_id, business_key, design_id, field_key, field_label, field_value, field_type, node_name, operator, created_time
+        FROM wf_form_data WHERE business_key = #{businessKey} ORDER BY created_time
+    </select>
+
+    <select id="countByDesignId" resultType="java.util.Map">
+        SELECT node_name, COUNT(DISTINCT business_key) as count
+        FROM wf_form_data WHERE design_id = #{designId}
+        GROUP BY node_name ORDER BY count DESC
+    </select>
+
+    <select id="fieldStats" resultType="java.util.Map">
+        SELECT field_value, COUNT(*) as count
+        FROM wf_form_data WHERE design_id = #{designId} AND field_key = #{fieldKey}
+        GROUP BY field_value ORDER BY count DESC LIMIT 20
+    </select>
+
+</mapper>
