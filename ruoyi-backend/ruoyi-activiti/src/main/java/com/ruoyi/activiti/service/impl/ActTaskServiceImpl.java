@@ -286,8 +286,12 @@ public class ActTaskServiceImpl implements IActTaskService {
 
         // 通过内部Command API执行退回
         managementService.executeCommand((Command<Void>) commandContext -> {
-            // 删除当前任务
-            commandContext.getTaskEntityManager().deleteTask(taskID, "退回", false, false);
+            // 获取任务实体，标记canceled绕过运行中检查
+            TaskEntity taskEntity = commandContext.getTaskEntityManager().findById(taskID);
+            if (taskEntity != null) {
+                taskEntity.setCanceled(true);
+                commandContext.getTaskEntityManager().deleteTask(taskEntity, "退回", false, false);
+            }
 
             // 获取执行实例并移动到目标节点
             ExecutionEntity execution = commandContext.getExecutionEntityManager().findById(executionId);
