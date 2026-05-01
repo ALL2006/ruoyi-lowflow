@@ -20,7 +20,7 @@ export default {
   },
   data() {
     return {
-      iframeSrc: '/lowflow/index.html#/embed'
+      iframeSrc: process.env.BASE_URL + 'lowflow/index.html#/embed'
     }
   },
   mounted() {
