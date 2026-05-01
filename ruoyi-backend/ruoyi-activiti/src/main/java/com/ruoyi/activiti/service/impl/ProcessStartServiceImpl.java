@@ -94,7 +94,8 @@ public class ProcessStartServiceImpl implements IProcessStartService {
     @Override
     public String startProcess(StartProcessDTO dto) {
         String key = dto.getProcessDefinitionKey();
-        ActFlowDesign design = actFlowDesignMapper.selectActFlowDesignByCode(key);
+        List<ActFlowDesign> designs = actFlowDesignMapper.selectActFlowDesignByCode(key);
+        ActFlowDesign design = (designs != null && !designs.isEmpty()) ? designs.get(0) : null;
         if (design == null || design.getEnable() == null || design.getEnable() != 1) {
             throw new RuntimeException("流程不存在或未启用: " + key);
         }
@@ -196,7 +197,10 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         List<MyApplicationVO> result = new ArrayList<>();
         for (HistoricProcessInstance hpi : instances) {
             String key = hpi.getProcessDefinitionKey();
-            ActFlowDesign design = designCache.computeIfAbsent(key, k -> actFlowDesignMapper.selectActFlowDesignByCode(k));
+            ActFlowDesign design = designCache.computeIfAbsent(key, k -> {
+                List<ActFlowDesign> list = actFlowDesignMapper.selectActFlowDesignByCode(k);
+                return (list != null && !list.isEmpty()) ? list.get(0) : null;
+            });
 
             if (StringUtils.isNotEmpty(processName)) {
                 String name = design != null ? design.getName() : key;
@@ -255,7 +259,8 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                     .list();
             if (!instances.isEmpty()) {
                 String key = instances.get(0).getProcessDefinitionKey();
-                ActFlowDesign design = actFlowDesignMapper.selectActFlowDesignByCode(key);
+                List<ActFlowDesign> designList = actFlowDesignMapper.selectActFlowDesignByCode(key);
+                ActFlowDesign design = (designList != null && !designList.isEmpty()) ? designList.get(0) : null;
                 if (design != null) {
                     formJson = design.getFormJson();
                     processName = design.getName();

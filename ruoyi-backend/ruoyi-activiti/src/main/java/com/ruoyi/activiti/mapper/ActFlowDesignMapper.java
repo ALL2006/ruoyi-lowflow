@@ -8,7 +8,7 @@ public interface ActFlowDesignMapper {
 
     ActFlowDesign selectActFlowDesignById(Long id);
 
-    ActFlowDesign selectActFlowDesignByCode(String code);
+    List<ActFlowDesign> selectActFlowDesignByCode(String code);
 
     List<ActFlowDesign> selectActFlowDesignList(ActFlowDesign actFlowDesign);
 

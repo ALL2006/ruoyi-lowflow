@@ -120,11 +120,34 @@ public class ActTaskServiceImpl implements IActTaskService {
         org.activiti.engine.task.Task task = taskService.createTaskQuery().taskId(taskID).singleResult();
         if (task == null) return null;
 
-        UserTask userTask = (UserTask) repositoryService.getBpmnModel(task.getProcessDefinitionId())
-                .getFlowElement(task.getFormKey());
-        if (userTask == null) return null;
+        // 通过流程定义key从设计表获取formJson
+        ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                .processInstanceId(task.getProcessInstanceId()).singleResult();
+        if (pi == null) return null;
 
-        return userTask.getFormProperties().stream().map(FormProperty::getId).collect(Collectors.toList());
+        String processKey = pi.getProcessDefinitionKey();
+        List<ActFlowDesign> designList = actFlowDesignMapper.selectActFlowDesignByCode(processKey);
+        ActFlowDesign design = (designList != null && !designList.isEmpty()) ? designList.get(0) : null;
+        if (design == null || StringUtils.isEmpty(design.getFormJson())) return null;
+
+        // 解析formJson返回控件ID列表
+        try {
+            com.alibaba.fastjson.JSONObject formJson = com.alibaba.fastjson.JSON.parseObject(design.getFormJson());
+            com.alibaba.fastjson.JSONArray drawingList = formJson.getJSONArray("drawingList");
+            if (drawingList == null) return null;
+            List<String> fieldIds = new ArrayList<>();
+            for (int i = 0; i < drawingList.size(); i++) {
+                com.alibaba.fastjson.JSONObject item = drawingList.getJSONObject(i);
+                String vModel = item.getString("vModel");
+                if (StringUtils.isNotEmpty(vModel)) {
+                    fieldIds.add(vModel);
+                }
+            }
+            return fieldIds;
+        } catch (Exception e) {
+            log.warn("解析formJson失败: {}", e.getMessage());
+            return null;
+        }
     }
 
     @Override
@@ -135,24 +158,17 @@ public class ActTaskServiceImpl implements IActTaskService {
         ProcessInstance processInstance = runtimeService.createProcessInstanceQuery()
                 .processInstanceId(task.getProcessInstanceId()).singleResult();
 
-        Boolean hasVariables = false;
-        HashMap<String, Object> variables = new HashMap<>();
         List<ActWorkflowFormData> acwfds = new ArrayList<>();
         for (ActWorkflowFormDataDTO awf : awfs) {
             ActWorkflowFormData actWorkflowFormData = new ActWorkflowFormData(processInstance.getBusinessKey(), awf, task);
             acwfds.add(actWorkflowFormData);
-            if (!"f".equals(awf.getControlIsParam())) {
-                variables.put(awf.getControlId(), awf.getControlValue());
-                hasVariables = true;
-            }
         }
 
         if (task.getAssignee() == null) {
             taskService.claim(taskID, SecurityUtils.getUsername());
         }
 
-        taskService.complete(taskID, hasVariables ? variables : null);
-
+        // 只保存表单数据，不完成任务
         if (acwfds.isEmpty()) {
             return 1;
         }
@@ -172,7 +188,8 @@ public class ActTaskServiceImpl implements IActTaskService {
                 .selectActWorkflowFormDataByBusinessKey(businessKey);
 
         String processKey = pi.getProcessDefinitionKey();
-        ActFlowDesign design = actFlowDesignMapper.selectActFlowDesignByCode(processKey);
+        List<ActFlowDesign> designList = actFlowDesignMapper.selectActFlowDesignByCode(processKey);
+        ActFlowDesign design = (designList != null && !designList.isEmpty()) ? designList.get(0) : null;
 
         Map<String, Object> result = new HashMap<>();
         result.put("formJson", design != null ? design.getFormJson() : null);
@@ -282,8 +299,6 @@ public class ActTaskServiceImpl implements IActTaskService {
         BpmnModel bpmnModel = repositoryService.getBpmnModel(processDefinitionId);
         FlowElement targetElement = bpmnModel.getMainProcess().getFlowElement(targetActivityId);
 
-        String executionId = task.getExecutionId();
-
         // 通过内部Command API执行退回
         managementService.executeCommand((Command<Void>) commandContext -> {
             // 获取任务实体，标记canceled绕过运行中检查
@@ -293,11 +308,14 @@ public class ActTaskServiceImpl implements IActTaskService {
                 commandContext.getTaskEntityManager().deleteTask(taskEntity, "退回", false, false);
             }
 
-            // 获取执行实例并移动到目标节点
-            ExecutionEntity execution = commandContext.getExecutionEntityManager().findById(executionId);
-            if (execution != null) {
-                execution.setCurrentFlowElement(targetElement);
-                commandContext.getAgenda().planContinueProcessOperation(execution);
+            // 获取流程实例根执行流
+            ExecutionEntity rootExecution = commandContext.getExecutionEntityManager().findById(processInstanceId);
+            if (rootExecution != null) {
+                // 清理所有子执行流（多实例scope残留），避免跳过中间节点
+                commandContext.getExecutionEntityManager().deleteChildExecutions(rootExecution, "退回清理");
+                // 移动根执行流到目标节点
+                rootExecution.setCurrentFlowElement(targetElement);
+                commandContext.getAgenda().planContinueProcessOperation(rootExecution);
             }
             return null;
         });
