@@ -348,6 +348,21 @@ export default {
       if (!Array.isArray(list)) return []
       return list.map(item => {
         const processed = { ...item, renderKey: (item.formId || '') + '_' + Math.random().toString(36).substr(2, 6) }
+        // 兼容type字段：formJson设计器用type，渲染器用tag，自动映射
+        if (!processed.tag && processed.type) {
+          const typeTagMap = {
+            'input': 'el-input', 'textarea': 'el-input', 'input-number': 'el-input-number',
+            'select': 'el-select', 'radio': 'el-radio-group', 'checkbox': 'el-checkbox-group',
+            'date': 'el-date-picker', 'time': 'el-time-picker', 'rate': 'el-rate',
+            'switch': 'el-switch', 'slider': 'el-slider', 'upload': 'el-upload',
+            'color-picker': 'el-color-picker'
+          }
+          processed.tag = typeTagMap[processed.type]
+          // textarea需要设置el-input的type属性
+          if (processed.type === 'textarea') {
+            processed.type = 'textarea'
+          }
+        }
         if (item.children && Array.isArray(item.children)) {
           processed.children = this.processDrawingList(item.children)
         }
