@@ -329,18 +329,28 @@ export default {
     }
   },
   created() {
-    if (this.formJson) {
+    this.loadFormJson(this.formJson)
+  },
+  watch: {
+    formJson(val) {
+      if (val && val !== this._lastLoadedJson) {
+        this.loadFormJson(val)
+      }
+    }
+  },
+  methods: {
+    loadFormJson(json) {
+      if (!json) return
+      this._lastLoadedJson = json
       try {
-        const parsed = JSON.parse(this.formJson)
+        const parsed = JSON.parse(json)
         this.drawingList = parsed.drawingList || []
         if (parsed.formConf) Object.assign(this.formConf, parsed.formConf)
         idGlobal = this.drawingList.reduce((max, item) => Math.max(max, item.formId || 0), idGlobal) + 1
       } catch (e) {
         // ignore parse error
       }
-    }
-  },
-  methods: {
+    },
     cloneItem(template) {
       const clone = createDefaultProps(template)
       clone.formId = ++idGlobal
