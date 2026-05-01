@@ -133,25 +133,13 @@ export default {
 
 <style scoped>
 .process-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
-  align-items: flex-start;
 }
 .process-card {
-  width: calc(25% - 12px);
   cursor: pointer;
   transition: all 0.3s;
-  box-sizing: border-box;
-}
-@media (max-width: 1200px) {
-  .process-card { width: calc(33.333% - 11px); }
-}
-@media (max-width: 768px) {
-  .process-card { width: calc(50% - 8px); }
-}
-@media (max-width: 576px) {
-  .process-card { width: 100%; }
 }
 .process-card:hover {
   transform: translateY(-2px);
