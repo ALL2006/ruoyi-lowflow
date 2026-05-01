@@ -1,6 +1,8 @@
 package com.ruoyi.activiti.controller;
 
 import com.ruoyi.activiti.domain.ActFlowDesign;
+import com.ruoyi.activiti.domain.WfNodeFieldPermission;
+import com.ruoyi.activiti.mapper.WfNodeFieldPermissionMapper;
 import com.ruoyi.activiti.service.IActFlowDesignService;
 import com.ruoyi.activiti.util.XssCleanUtil;
 import com.ruoyi.common.annotation.Log;
@@ -15,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/activiti/design")
@@ -23,6 +26,9 @@ public class FlowDesignController extends BaseController {
 
     @Autowired
     private IActFlowDesignService actFlowDesignService;
+
+    @Autowired
+    private WfNodeFieldPermissionMapper fieldPermissionMapper;
 
     @PreAuthorize("@ss.hasPermi('flow:design:list')")
     @GetMapping("/list")
@@ -85,5 +91,39 @@ public class FlowDesignController extends BaseController {
     @DeleteMapping("/{id}")
     public AjaxResult remove(@PathVariable Long id) {
         return toAjax(actFlowDesignService.deleteActFlowDesignById(id));
+    }
+
+    @PreAuthorize("@ss.hasPermi('flow:design:save')")
+    @PostMapping("/field-permission/save")
+    public AjaxResult saveFieldPermissions(@RequestBody Map<String, Object> params) {
+        Long designId = Long.valueOf(params.get("designId").toString());
+        String nodeId = (String) params.get("nodeId");
+        List<Map<String, Object>> permissions = (List<Map<String, Object>>) params.get("permissions");
+
+        fieldPermissionMapper.deleteByDesignIdAndNode(designId, nodeId);
+
+        if (permissions != null && !permissions.isEmpty()) {
+            List<WfNodeFieldPermission> list = new java.util.ArrayList<>();
+            for (Map<String, Object> p : permissions) {
+                WfNodeFieldPermission item = new WfNodeFieldPermission();
+                item.setDesignId(designId);
+                item.setNodeId(nodeId);
+                item.setFieldKey((String) p.get("fieldKey"));
+                item.setPermission(Integer.valueOf(p.get("permission").toString()));
+                list.add(item);
+            }
+            fieldPermissionMapper.batchInsert(list);
+        }
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('flow:design:query')")
+    @GetMapping("/field-permission/list")
+    public AjaxResult listFieldPermissions(@RequestParam("designId") Long designId,
+                                            @RequestParam(value = "nodeId", required = false) String nodeId) {
+        if (nodeId != null && !nodeId.isEmpty()) {
+            return AjaxResult.success(fieldPermissionMapper.selectByDesignIdAndNode(designId, nodeId));
+        }
+        return AjaxResult.success(fieldPermissionMapper.selectByDesignId(designId));
     }
 }

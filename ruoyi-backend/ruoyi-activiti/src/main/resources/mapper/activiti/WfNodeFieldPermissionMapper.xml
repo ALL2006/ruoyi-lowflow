@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.activiti.mapper.WfNodeFieldPermissionMapper">
+
+    <select id="selectByDesignIdAndNode" resultType="com.ruoyi.activiti.domain.WfNodeFieldPermission">
+        select id, design_id, node_id, field_key, permission
+        from wf_node_field_permission
+        where design_id = #{designId} and node_id = #{nodeId}
+    </select>
+
+    <select id="selectByDesignId" resultType="com.ruoyi.activiti.domain.WfNodeFieldPermission">
+        select id, design_id, node_id, field_key, permission
+        from wf_node_field_permission
+        where design_id = #{designId}
+    </select>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into wf_node_field_permission (design_id, node_id, field_key, permission)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.designId}, #{item.nodeId}, #{item.fieldKey}, #{item.permission})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByDesignIdAndNode">
+        delete from wf_node_field_permission
+        where design_id = #{designId} and node_id = #{nodeId}
+    </delete>
+
+</mapper>

@@ -3,12 +3,14 @@ package com.ruoyi.activiti.service.impl;
 import com.github.pagehelper.Page;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
+import com.ruoyi.activiti.domain.WfNodeFieldPermission;
 import com.ruoyi.activiti.domain.dto.ActWorkflowFormDataDTO;
 import com.ruoyi.activiti.domain.dto.ActTaskDTO;
 import com.ruoyi.activiti.domain.dto.TaskApprovalDTO;
 import com.ruoyi.activiti.domain.dto.TaskRejectDTO;
 import com.ruoyi.activiti.domain.dto.TaskTransferDTO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
+import com.ruoyi.activiti.mapper.WfNodeFieldPermissionMapper;
 import com.ruoyi.activiti.service.IActTaskService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.ISysNotificationService;
@@ -69,6 +71,9 @@ public class ActTaskServiceImpl implements IActTaskService {
 
     @Autowired
     private ActFlowDesignMapper actFlowDesignMapper;
+
+    @Autowired
+    private WfNodeFieldPermissionMapper fieldPermissionMapper;
 
     @Autowired
     private ISysNotificationService notificationService;
@@ -202,11 +207,32 @@ public class ActTaskServiceImpl implements IActTaskService {
             log.warn("读取快照变量失败，使用最新formJson: {}", e.getMessage());
         }
 
+        // P0-2: 获取当前任务节点的字段权限
+        Map<String, String> fieldPermissions = new HashMap<>();
+        if (design != null) {
+            try {
+                List<WfNodeFieldPermission> perms = fieldPermissionMapper.selectByDesignIdAndNode(
+                        design.getId(), task.getTaskDefinitionKey());
+                for (WfNodeFieldPermission p : perms) {
+                    String permStr;
+                    switch (p.getPermission()) {
+                        case 1: permStr = "editable"; break;
+                        case 3: permStr = "hidden"; break;
+                        default: permStr = "readonly"; break;
+                    }
+                    fieldPermissions.put(p.getFieldKey(), permStr);
+                }
+            } catch (Exception e) {
+                log.warn("获取字段权限失败: {}", e.getMessage());
+            }
+        }
+
         Map<String, Object> result = new HashMap<>();
         result.put("formJson", formJson);
         result.put("formData", formDataList);
         result.put("processName", pi.getName());
         result.put("businessKey", businessKey);
+        result.put("fieldPermissions", fieldPermissions);
         return result;
     }
 
