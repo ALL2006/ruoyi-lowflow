@@ -10,19 +10,18 @@ $panGreen: #30B08F;
 
 // sidebar
 $menuText:#bfcbd9;
-$menuActiveText:#409EFF;
-$subMenuActiveText:#f4f4f5; // https://github.com/ElemeFE/element/issues/12951
+$menuActiveText:#1890ff;
+$subMenuActiveText:#f4f4f5;
 
-$menuBg:#304156;
+$menuBg:#1d2b3a;
 $menuHover:#263445;
 
-$subMenuBg:#1f2d3d;
+$subMenuBg:#172330;
 $subMenuHover:#001528;
 
 $sideBarWidth: 200px;
 
 // the :export directive is the magic sauce for webpack
-// https://www.bluematador.com/blog/how-to-share-variables-between-js-and-sass
 :export {
   menuText: $menuText;
   menuActiveText: $menuActiveText;

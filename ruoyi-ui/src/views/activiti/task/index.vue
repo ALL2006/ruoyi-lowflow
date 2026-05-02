@@ -1,14 +1,18 @@
 <template>
-  <div class="app-container">
+  <div class="app-container task-container">
 
-    <el-table v-loading="loading" :data="taskList">
-      <el-table-column label="流程名称" align="center" prop="instanceName"/>
-      <el-table-column label="任务节点名称" align="center" prop="name"/>
-      <el-table-column label="任务状态" align="center" prop="status"/>
-      <el-table-column label="办理人" align="center" prop="assignee"/>
-      <el-table-column label="创建时间" align="center" prop="createdDate"/>
+    <el-table v-loading="loading" :data="taskList" class="task-table">
+      <el-table-column label="流程名称" align="center" prop="instanceName" min-width="140" />
+      <el-table-column label="任务节点" align="center" prop="name" min-width="120" />
+      <el-table-column label="任务状态" align="center" prop="status" width="100">
+        <template slot-scope="scope">
+          <el-tag size="small" :type="scope.row.status === '已完成' ? 'success' : 'warning'">{{ scope.row.status }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="办理人" align="center" prop="assignee" min-width="100" />
+      <el-table-column label="创建时间" align="center" prop="createdDate" width="160" />
 
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="100" class-name="small-padding fixed-width">
         <template slot-scope="scope">
           <el-button
             size="mini"
@@ -31,10 +35,13 @@
     />
 
     <!-- 审批对话框 -->
-    <el-dialog :title="title" :visible.sync="open" v-if="open" width="700px" append-to-body>
+    <el-dialog :title="title" :visible.sync="open" v-if="open" width="700px" append-to-body class="approval-dialog">
       <!-- 动态流程：显示申请人填写的表单 -->
       <template v-if="showDynamicForm">
-        <h4 style="margin-top: 0">申请表单</h4>
+        <div class="section-header">
+          <i class="el-icon-document"></i>
+          <span>申请表单</span>
+        </div>
         <form-renderer
           ref="dynamicFormRenderer"
           :formJson="dynamicFormJson"
@@ -42,33 +49,39 @@
           :fieldPermissions="dynamicFieldPermissions"
           mode="readonly"
         />
-        <el-divider />
       </template>
 
       <!-- 遗留流程：leave 历史表单 -->
       <leaveHistoryForm :businessKey="businessKey" v-if="'leave'===definitionKey && !showDynamicForm"/>
 
       <!-- 审批意见表单 -->
-      <h4>审批表单</h4>
-      <el-form :model="form" ref="form" label-width="100px" class="demo-dynamic">
-        <el-form-item
-          v-for="(domain, index) in form.formData"
-          :label="domain.controlLable"
-          :key="index"
-        >
-          <el-radio-group v-model="domain.controlValue" v-if="'radio'===domain.controlType">
-            <el-radio v-for="(defaults,indexd) in domain.controlDefault.split('--__--')"
-                      :label=indexd
-                      :key="indexd"
-            >{{defaults}}
-            </el-radio>
-          </el-radio-group>
-          <el-input type="textarea" v-model="domain.controlValue" v-if="'textarea'===domain.controlType"
-          ></el-input>
-        </el-form-item>
-      </el-form>
+      <template v-if="form.formData.length > 0">
+        <div class="section-header">
+          <i class="el-icon-edit-outline"></i>
+          <span>审批表单</span>
+        </div>
+        <el-form :model="form" ref="form" label-width="100px">
+          <el-form-item
+            v-for="(domain, index) in form.formData"
+            :label="domain.controlLable"
+            :key="index"
+          >
+            <el-radio-group v-model="domain.controlValue" v-if="'radio'===domain.controlType">
+              <el-radio v-for="(defaults,indexd) in domain.controlDefault.split('--__--')"
+                        :label=indexd
+                        :key="indexd"
+              >{{defaults}}
+              </el-radio>
+            </el-radio-group>
+            <el-input type="textarea" v-model="domain.controlValue" v-if="'textarea'===domain.controlType"></el-input>
+          </el-form-item>
+        </el-form>
+      </template>
 
-      <h4>审批意见</h4>
+      <div class="section-header">
+        <i class="el-icon-chat-line-square"></i>
+        <span>审批意见</span>
+      </div>
       <el-input
         type="textarea"
         v-model="approvalComment"
@@ -79,9 +92,9 @@
       />
 
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm('approve')">通 过</el-button>
-        <el-button type="warning" @click="openRejectDialog">退 回</el-button>
-        <el-button type="info" @click="openTransferDialog">转 办</el-button>
+        <el-button type="primary" icon="el-icon-check" @click="submitForm('approve')">通 过</el-button>
+        <el-button type="warning" icon="el-icon-refresh-left" @click="openRejectDialog">退 回</el-button>
+        <el-button type="info" icon="el-icon-right" @click="openTransferDialog">转 办</el-button>
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
@@ -340,3 +353,29 @@
     }
   };
 </script>
+
+<style scoped>
+.task-container {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 20px 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+.section-header:first-child {
+  margin-top: 0;
+}
+.section-header i {
+  color: #1890ff;
+  font-size: 16px;
+}
+</style>

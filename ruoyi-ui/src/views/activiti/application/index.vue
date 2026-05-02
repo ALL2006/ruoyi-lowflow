@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container application-container">
     <!-- 搜索栏 -->
     <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch">
       <el-form-item label="流程名称" prop="processName">
@@ -152,3 +152,12 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.application-container {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+</style>

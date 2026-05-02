@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container definition-container">
     <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="88px">
       <el-form-item label="流程KEY" prop="key">
         <el-input
@@ -20,7 +20,7 @@
         />
       </el-form-item>
       <el-form-item>
-        <el-button type="cyan" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
       </el-form-item>
     </el-form>
@@ -29,7 +29,8 @@
       <el-col :span="1.5">
         <el-button
           type="primary"
-          icon="el-icon-plus"
+          plain
+          icon="el-icon-edit-outline"
           size="mini"
           @click="OnlineDrawingProcess"
           v-hasPermi="['activiti:modeler']"
@@ -38,8 +39,9 @@
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="primary"
-          icon="el-icon-plus"
+          type="success"
+          plain
+          icon="el-icon-upload2"
           size="mini"
           @click="handleImport"
           v-hasPermi="['activiti:modeler']"
@@ -51,25 +53,31 @@
     </el-row>
 
 
-    <el-table v-loading="loading" :data="Modeler">
-      <el-table-column label="流程ID" align="center" prop="id"/>
-      <el-table-column label="流程KEY" align="center" prop="key"/>
-      <el-table-column label="流程名称" align="center" prop="name"/>
-      <el-table-column label="版本" align="center" prop="version"/>
-      <el-table-column label="部署时间" align="center" prop="deploymentTime"/>
-      <el-table-column label="部署ID" align="center" prop="deploymentId"/>
-
-      <el-table-column label="状态" align="center" prop="suspendState">
+    <el-table v-loading="loading" :data="Modeler" stripe class="definition-table">
+      <el-table-column label="流程ID" align="center" prop="id" min-width="120" />
+      <el-table-column label="流程KEY" align="center" prop="key" min-width="120" />
+      <el-table-column label="流程名称" align="center" prop="name" min-width="140" />
+      <el-table-column label="版本" align="center" prop="version" width="80">
         <template slot-scope="scope">
-          <span>{{ scope.row.suspendState!=1?'挂起':'激活'}}</span>
+          <span class="version-tag">v{{ scope.row.version }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="部署时间" align="center" prop="deploymentTime" width="160" />
+      <el-table-column label="部署ID" align="center" prop="deploymentId" min-width="120" />
+
+      <el-table-column label="状态" align="center" prop="suspendState" width="100">
+        <template slot-scope="scope">
+          <el-tag size="small" :type="scope.row.suspendState != 1 ? 'danger' : 'success'">
+            {{ scope.row.suspendState != 1 ? '挂起' : '激活' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="200">
         <template slot-scope="scope">
           <el-button
             size="mini"
             type="text"
-            icon="el-icon-edit"
+            icon="el-icon-view"
             @click="OnlineModificationProcess(scope.row)"
             v-hasPermi="['activiti:modeler']"
           >查看
@@ -77,7 +85,7 @@
           <el-button
             size="mini"
             type="text"
-            icon="el-icon-edit"
+            icon="el-icon-open"
             @click="suspendOrActiveApply(scope.row)"
             v-hasPermi="['activiti:modeler']"
           >{{scope.row.suspendState==1?'挂起':'激活'}}
@@ -87,6 +95,7 @@
             size="mini"
             type="text"
             icon="el-icon-delete"
+            class="btn-danger"
             @click="handleDelete(scope.row)"
             v-hasPermi="['activiti:modeler']"
           >删除
@@ -133,7 +142,7 @@
           将文件拖到此处，或
           <em>点击上传</em>
         </div>
-        <div class="el-upload__tip" style="color:red" slot="tip">提示：仅允许导入“bpmn”、“bar”或“zip”格式文件！</div>
+        <div class="el-upload__tip" style="color:red" slot="tip">提示：仅允许导入"bpmn"、"bar"或"zip"格式文件！</div>
       </el-upload>
       <div slot="footer" class="dialog-footer">
         <el-button type="primary" @click="submitFileForm">确 定</el-button>
@@ -289,3 +298,22 @@
     }
   };
 </script>
+
+<style scoped>
+.definition-container {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+.version-tag {
+  font-size: 12px;
+  color: #909399;
+  background: #f5f7fa;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.btn-danger {
+  color: #ff4d4f !important;
+}
+</style>
