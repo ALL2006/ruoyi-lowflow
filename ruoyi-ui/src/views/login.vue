@@ -102,8 +102,8 @@
         codeUrl: "",
         cookiePassword: "",
         loginForm: {
-          username: "",
-          password: "",
+          username: "admin",
+          password: "admin123",
           rememberMe: false,
           code: "",
           uuid: ""
@@ -146,7 +146,7 @@
         const rememberMe = Cookies.get('rememberMe')
         this.loginForm = {
           username: username === undefined ? this.loginForm.username : username,
-          password: password === undefined ? this.loginForm.password : decrypt(password),
+          password: this.loginForm.password,
           rememberMe: rememberMe === undefined ? false : Boolean(rememberMe)
         };
       },
