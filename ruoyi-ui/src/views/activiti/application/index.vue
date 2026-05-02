@@ -75,6 +75,7 @@
 <script>
 import { myApplications, getProcessFormData } from '@/api/activiti/processStart'
 import FormRenderer from '@/components/FormRenderer'
+import { buildFormDataMap } from '@/utils/formData'
 
 export default {
   name: 'MyApplication',
@@ -133,21 +134,11 @@ export default {
       getProcessFormData(row.businessKey).then(res => {
         if (res.data) {
           this.detailFormJson = res.data.formJson || ''
-          this.detailFormData = this.buildFormDataMap(res.data.formData)
+          this.detailFormData = buildFormDataMap(res.data.formData)
         }
       }).finally(() => {
         this.detailLoading = false
       })
-    },
-    buildFormDataMap(formDataList) {
-      if (!formDataList || !Array.isArray(formDataList)) return {}
-      const map = {}
-      formDataList.forEach(item => {
-        if (item.controlId) {
-          map[item.controlId] = item.controlValue
-        }
-      })
-      return map
     }
   }
 }

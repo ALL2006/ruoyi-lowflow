@@ -1,7 +1,5 @@
 package com.ruoyi.common.config;
 
-import com.obs.services.ObsClient;
-import com.obs.services.model.PutObjectResult;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.file.FileUploadUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;

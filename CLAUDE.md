@@ -165,6 +165,8 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 | `CODEMAP_BACKEND.md` | 后端Controller/Service/Mapper/数据库表定位 | 需要改后端时读 |
 | `CODEMAP_FRONTEND.md` | 前端视图/API/组件/路由定位 | 需要改前端时读 |
 | `CODEMAP_DESIGNER.md` | 设计器节点体系/嵌入模式/转换器逻辑 | 需要改设计器或转换器时读 |
+| `AI_SHARED_MEMORY.md` | 多AI团队共享记忆（6人分工+分析结果） | 团队协作/交接时读 |
+| `reference_ruoyi_lowflow_api.md` | 全部API端点与数据结构参考 | 需要查API时读 |
 
 ### 项目文档（docs/，深度分析和交付用）
 
@@ -259,7 +261,11 @@ E:\newProject\
 | 2026-05-01 | 任务4：转办功能 — TaskTransferDTO(targetUserId,comment) + POST /task/transfer/{taskId}接口 + 前端用户选择器+转办弹窗 | Claude |
 | 2026-05-01 | 任务5：流程监控看板 — DashboardController(GET /activiti/dashboard/stats|taskRanking|trend) + echarts趋势图 + 统计卡片 + 待办排行榜 | Claude |
 | 2026-05-01 | 任务6：表单字段清理 — 移除空壳字段，保留19个已实现字段（13基础+6高级） | Claude |
-| 2026-05-01 | 审计报告：25个API端点全部可用，P0安全项已修4/5，功能/质量项全部落地，总体评分82/100，前端构建通过 | 开发者7 |
+| 2026-05-01 | 审计报告：41个API端点全部可用（流程设计11+任务8+流程定义9+流程发起4+通知5+看板3+历史1），P0安全项已修4/5，功能/质量项全部落地，总体评分82/100，前端构建通过 | 开发者7 |
 | 2026-05-01 | 任务1：UEL白名单收紧 — ConditionNode fallback从return true改为return false + 部署时从formJson提取字段注入allowedFields | 开发者7 |
 | 2026-05-01 | 任务2：转换器代码去重 — ruoyi-activiti依赖converter jar，删除23个重复Java文件，合并ConditionNode/ExclusiveNode/ApprovalNode/ProcessModel修复 | 开发者7 |
 | 2026-05-01 | 线上全链路API测试(10/11通过) + 驳回接口P1修复( setCanceled绕过Activiti7检查) + 补齐act_workflow_FormData建表SQL | 开发者10 |
+| 2026-05-02 | 项目深度分析：6个AI并行分析917个文件（750+源文件全覆盖），产出AI_SHARED_MEMORY.md（1755行完整知识库），含交叉验证、安全加固清单、前端架构数据流图、自定义vs标准若依清单、开发者交接文档 | 前端2(协调) |
+| 2026-05-02 | 代码清理：HistoryFormDataCoroller.java → HistoryFormDataController.java（修正文件名+类名拼写错误），NginxConfig.java 清理未使用的华为OBS import | 前端2 |
+| 2026-05-02 | 前端优化（5模块）：P0修4bug（myAffairs loadDoneList空壳→正确调用API+已办详情弹窗、task组件名Leave→TaskList+权限标识修正、definition组件名ActIdGroup→ProcessDefinition）；P1修5项（task状态字符串常量映射、魔法分隔符防御性检查、buildFormDataMap提取到utils/formData.js公共工具、definition var→const）；P2补2项（task空状态el-empty、application分页/时间线标记需后端配合）；P3修1项（definition上传token动态获取） | 前端优化主控 |
+| 2026-05-02 | 权限标识修正：task/index.vue v-hasPermi从`activiti:task:approve`改为`task:edit`，与后端@PreAuthorize对齐，非admin用户可正常看到审批按钮 | 主控 |

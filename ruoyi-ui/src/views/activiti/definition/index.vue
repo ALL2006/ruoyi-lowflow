@@ -158,7 +158,7 @@
   import {getToken} from "@/utils/auth";
 
   export default {
-    name: "ActIdGroup",
+    name: "ProcessDefinition",
     data() {
       return {
         modelerUrl: "",
@@ -196,8 +196,8 @@
           title: "",
           // 是否禁用上传
           isUploading: false,
-          // 设置上传的请求头部
-          headers: {Authorization: "Bearer " + getToken()},
+          // 设置上传的请求头部（打开弹窗时动态刷新）
+          headers: {},
           // 上传的地址
           url: process.env.VUE_APP_BASE_API + "/processDefinition/uploadStreamAndDeployment",
         },
@@ -228,13 +228,13 @@
       },
 
       suspendOrActiveApply(row) {
-        var suspendOrActive = row.suspendState === '2' ? '激活' : '挂起';
+        const suspendOrActive = row.suspendState === '2' ? '激活' : '挂起';
         this.$confirm('确认要' + suspendOrActive + '流程定义吗?', "警告", {
           confirmButtonText: "确定",
           cancelButtonText: "取消",
           type: "warning"
         }).then(function () {
-          var data = {"id": row.id, "suspendState": row.suspendState};
+          const data = {"id": row.id, "suspendState": row.suspendState};
           return suspendOrActiveApply(data);
         }).then(() => {
           this.getList();
@@ -247,6 +247,7 @@
 
       handleImport() {
         this.upload.title = "上传模型图";
+        this.upload.headers = { Authorization: "Bearer " + getToken() };
         this.upload.open = true;
       },
       OnlineDrawingProcess() {

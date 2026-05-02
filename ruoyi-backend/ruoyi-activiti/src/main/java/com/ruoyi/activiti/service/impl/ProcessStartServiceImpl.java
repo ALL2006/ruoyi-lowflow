@@ -234,7 +234,7 @@ public class ProcessStartServiceImpl implements IProcessStartService {
     }
 
     @Override
-    public List<MyApplicationVO> myApplications(String processName, String status) {
+    public List<MyApplicationVO> myApplications(String processName, String status, Integer pageNum, Integer pageSize) {
         String username = SecurityUtils.getUsername();
         List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
                 .startedBy(username)
@@ -242,7 +242,7 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                 .list();
 
         Map<String, ActFlowDesign> designCache = new HashMap<>();
-        List<MyApplicationVO> result = new ArrayList<>();
+        List<MyApplicationVO> allFiltered = new ArrayList<>();
         for (HistoricProcessInstance hpi : instances) {
             String key = hpi.getProcessDefinitionKey();
             ActFlowDesign design = designCache.computeIfAbsent(key, k -> {
@@ -289,9 +289,55 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                 vo.setIconColor(design.getIconColor());
             }
 
-            result.add(vo);
+            allFiltered.add(vo);
         }
-        return result;
+
+        if (pageNum != null && pageSize != null && pageNum > 0 && pageSize > 0) {
+            int from = (pageNum - 1) * pageSize;
+            int to = Math.min(from + pageSize, allFiltered.size());
+            if (from >= allFiltered.size()) {
+                return new ArrayList<>();
+            }
+            return allFiltered.subList(from, to);
+        }
+        return allFiltered;
+    }
+
+    @Override
+    public long myApplicationsCount(String processName, String status) {
+        String username = SecurityUtils.getUsername();
+        List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
+                .startedBy(username)
+                .list();
+
+        if (StringUtils.isEmpty(processName) && StringUtils.isEmpty(status)) {
+            return instances.size();
+        }
+
+        Map<String, ActFlowDesign> designCache = new HashMap<>();
+        long count = 0;
+        for (HistoricProcessInstance hpi : instances) {
+            String key = hpi.getProcessDefinitionKey();
+            if (StringUtils.isNotEmpty(processName)) {
+                ActFlowDesign design = designCache.computeIfAbsent(key, k -> {
+                    List<ActFlowDesign> list = actFlowDesignMapper.selectActFlowDesignByCode(k);
+                    return (list != null && !list.isEmpty()) ? list.get(0) : null;
+                });
+                String name = design != null ? design.getName() : key;
+                if (!name.contains(processName)) {
+                    continue;
+                }
+            }
+
+            if (StringUtils.isNotEmpty(status)) {
+                String instanceStatus = hpi.getEndTime() != null ? "completed" : "running";
+                if (!status.equals(instanceStatus)) {
+                    continue;
+                }
+            }
+            count++;
+        }
+        return count;
     }
 
     @Override

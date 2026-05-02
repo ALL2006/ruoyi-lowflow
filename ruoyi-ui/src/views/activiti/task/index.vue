@@ -6,7 +6,7 @@
       <el-table-column label="任务节点" align="center" prop="name" min-width="120" />
       <el-table-column label="任务状态" align="center" prop="status" width="100">
         <template slot-scope="scope">
-          <el-tag size="small" :type="scope.row.status === '已完成' ? 'success' : 'warning'">{{ scope.row.status }}</el-tag>
+          <el-tag size="small" :type="taskStatusType(scope.row.status)">{{ taskStatusText(scope.row.status) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="办理人" align="center" prop="assignee" min-width="100" />
@@ -19,12 +19,13 @@
             type="text"
             icon="el-icon-edit"
             @click="examineAndApprove(scope.row)"
-            v-hasPermi="['workflow:leave:edit']"
+            v-hasPermi="['task:edit']"
           >审批
           </el-button>
         </template>
       </el-table-column>
     </el-table>
+    <el-empty v-if="!loading && taskList.length === 0" description="暂无待办任务" />
 
     <pagination
       v-show="total>0"
@@ -143,9 +144,10 @@
   import {listTask, formDataShow, formDataSave, approveTask, rejectTask, transferTask, listUsers, getStartFormData} from "@/api/activiti/task";
   import leaveHistoryForm from "@/views/workflow/leave/leaveHistoryForm";
   import FormRenderer from '@/components/FormRenderer'
+  import { buildFormDataMap } from '@/utils/formData'
 
   export default {
-    name: "Leave",
+    name: "TaskList",
     components: {leaveHistoryForm, FormRenderer},
     data() {
       return {
@@ -190,6 +192,14 @@
       this.getList();
     },
     methods: {
+      taskStatusText(status) {
+        const map = { '已完成': '已完成', '待办理': '待办理', '进行中': '进行中', 'completed': '已完成', 'pending': '待办理', 'running': '进行中' }
+        return map[status] || status || '待办理'
+      },
+      taskStatusType(status) {
+        const map = { '已完成': 'success', 'completed': 'success', '待办理': 'warning', 'pending': 'warning', '进行中': '', 'running': '' }
+        return map[status] || 'info'
+      },
       /** 查询请假列表 */
       getList() {
         this.loading = true;
@@ -230,7 +240,7 @@
           if (startRes.data && startRes.data.formJson) {
             // 动态流程：用 FormRenderer 显示申请表单
             this.dynamicFormJson = startRes.data.formJson;
-            this.dynamicFormData = this.buildFormDataMap(startRes.data.formData);
+            this.dynamicFormData = buildFormDataMap(startRes.data.formData);
             this.dynamicFieldPermissions = startRes.data.fieldPermissions || {};
             this.showDynamicForm = true;
             // 仍需获取审批意见表单
@@ -247,26 +257,32 @@
         });
       },
 
-      /** 加载审批意见表单（BPMN FormProperty） */
+      /** 加载审批意见表单（BPMN FormProperty，后端格式：id--__!!type--__!!label--__!!isParam--__!!defaults） */
       loadApprovalForm(taskId) {
         formDataShow(taskId).then(response => {
-          let datas = response.data;
-          let formData = [];
+          const datas = response.data;
+          if (!Array.isArray(datas)) {
+            this.form.formData = [];
+            this.open = true;
+            this.title = "审批";
+            return;
+          }
+          const formData = [];
           for (let i = 0; i < datas.length; i++) {
-            let strings = datas[i].split('--__!!');
+            if (typeof datas[i] !== 'string') continue;
+            const strings = datas[i].split('--__!!');
+            if (strings.length < 3) continue;
             let controlValue = null;
             let controlDefault = null;
-            switch (strings[1]) {
-              case 'radio':
-                controlValue = 0;
-                controlDefault = strings[4];
-                break;
+            if (strings[1] === 'radio') {
+              controlValue = 0;
+              controlDefault = strings[4] || '';
             }
             formData.push({
-              controlId: strings[0],
-              controlType: strings[1],
-              controlLable: strings[2],
-              controlIsParam: strings[3],
+              controlId: strings[0] || '',
+              controlType: strings[1] || '',
+              controlLable: strings[2] || '',
+              controlIsParam: strings[3] || '',
               controlValue: controlValue,
               controlDefault: controlDefault
             });
@@ -275,18 +291,6 @@
           this.open = true;
           this.title = "审批";
         });
-      },
-
-      /** 将 act_workflow_formdata 列表转为 {vModel: value} 映射 */
-      buildFormDataMap(formDataList) {
-        if (!formDataList || !Array.isArray(formDataList)) return {};
-        const map = {};
-        formDataList.forEach(item => {
-          if (item.controlId) {
-            map[item.controlId] = item.controlValue;
-          }
-        });
-        return map;
       },
 
       /** 提交按钮 */

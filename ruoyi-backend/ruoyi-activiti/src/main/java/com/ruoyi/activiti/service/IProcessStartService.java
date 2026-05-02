@@ -13,7 +13,9 @@ public interface IProcessStartService {
 
     String startProcess(StartProcessDTO dto);
 
-    List<MyApplicationVO> myApplications(String processName, String status);
+    List<MyApplicationVO> myApplications(String processName, String status, Integer pageNum, Integer pageSize);
+
+    long myApplicationsCount(String processName, String status);
 
     Map<String, Object> getFormDataByBusinessKey(String businessKey);
 }

@@ -7,6 +7,7 @@ import com.ruoyi.activiti.service.IProcessStartService;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -44,10 +45,28 @@ public class ProcessStartController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('process:application:list')")
     @GetMapping("/myApplications")
-    public AjaxResult myApplications(@RequestParam(required = false) String processName,
-                                     @RequestParam(required = false) String status) {
-        List<MyApplicationVO> list = processStartService.myApplications(processName, status);
-        return AjaxResult.success(list);
+    public TableDataInfo myApplications(@RequestParam(required = false) String processName,
+                                         @RequestParam(required = false) String status) {
+        Integer pageNum = null;
+        Integer pageSize = null;
+        try {
+            com.ruoyi.common.core.page.PageDomain pageDomain = com.ruoyi.common.core.page.TableSupport.buildPageRequest();
+            if (pageDomain.getPageNum() != null && pageDomain.getPageSize() != null) {
+                pageNum = pageDomain.getPageNum();
+                pageSize = pageDomain.getPageSize();
+            }
+        } catch (Exception ignored) {
+        }
+
+        long total = processStartService.myApplicationsCount(processName, status);
+        List<MyApplicationVO> list = processStartService.myApplications(processName, status, pageNum, pageSize);
+
+        TableDataInfo rspData = new TableDataInfo();
+        rspData.setCode(200);
+        rspData.setMsg("查询成功");
+        rspData.setRows(list);
+        rspData.setTotal(total);
+        return rspData;
     }
 
     @PreAuthorize("@ss.hasPermi('process:application:query')")

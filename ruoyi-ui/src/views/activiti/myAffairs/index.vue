@@ -35,14 +35,25 @@
 
       <!-- 已办任务 -->
       <div v-if="activeSection === 'done'" class="content-wrapper">
-        <div class="app-container">
+        <div class="app-container" style="background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,0.06)">
           <el-table v-loading="doneLoading" :data="doneList" stripe>
-            <el-table-column label="流程名称" align="center" prop="instanceName" min-width="120" />
-            <el-table-column label="任务节点" align="center" prop="name" min-width="100" />
-            <el-table-column label="办理时间" align="center" prop="endTime" width="160" />
+            <el-table-column label="流程名称" align="center" prop="processName" min-width="120" />
+            <el-table-column label="状态" align="center" width="100">
+              <template slot-scope="scope">
+                <el-tag :type="scope.row.status === 'completed' ? 'success' : scope.row.status === 'terminated' ? 'danger' : ''" size="small">
+                  {{ scope.row.status === 'completed' ? '已完成' : scope.row.status === 'terminated' ? '已终止' : '进行中' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="发起时间" align="center" prop="startTime" width="160" />
+            <el-table-column label="完成时间" align="center" width="160">
+              <template slot-scope="scope">
+                <span>{{ scope.row.endTime || '—' }}</span>
+              </template>
+            </el-table-column>
             <el-table-column label="操作" align="center" width="100">
               <template slot-scope="scope">
-                <el-button size="mini" type="text" @click="viewDoneDetail(scope.row)">详情</el-button>
+                <el-button size="mini" type="text" icon="el-icon-view" @click="viewDoneDetail(scope.row)">详情</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -87,6 +98,29 @@
         </div>
       </div>
     </div>
+
+    <!-- 已办任务详情弹窗 -->
+    <el-dialog title="已办详情" :visible.sync="doneDetailOpen" v-if="doneDetailOpen" width="700px" append-to-body>
+      <div v-loading="doneDetailLoading">
+        <h4 style="margin-top:0">{{ doneDetailData.processName }}</h4>
+        <el-descriptions :column="2" border size="small" style="margin-bottom:15px">
+          <el-descriptions-item label="发起时间">{{ doneDetailData.startTime }}</el-descriptions-item>
+          <el-descriptions-item label="完成时间">{{ doneDetailData.endTime || '—' }}</el-descriptions-item>
+        </el-descriptions>
+        <el-divider content-position="left">申请表单</el-divider>
+        <form-renderer
+          v-if="doneDetailFormJson"
+          ref="doneDetailFormRenderer"
+          :formJson="doneDetailFormJson"
+          :formData="doneDetailFormData"
+          mode="readonly"
+        />
+        <el-empty v-else description="暂无表单数据"></el-empty>
+      </div>
+      <div slot="footer">
+        <el-button @click="doneDetailOpen = false">关 闭</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -94,12 +128,15 @@
 import ProcessStart from '@/views/activiti/start/index'
 import TaskList from '@/views/activiti/task/index'
 import MyApplication from '@/views/activiti/application/index'
+import FormRenderer from '@/components/FormRenderer'
 import { listTask } from '@/api/activiti/task'
+import { myApplications, getProcessFormData } from '@/api/activiti/processStart'
+import { buildFormDataMap } from '@/utils/formData'
 import { getAllNotifications, getUnreadCount, markAsRead, markAllAsRead } from '@/api/activiti/notification'
 
 export default {
   name: 'MyAffairs',
-  components: { ProcessStart, TaskList, MyApplication },
+  components: { ProcessStart, TaskList, MyApplication, FormRenderer },
   data() {
     return {
       activeSection: 'start',
@@ -114,6 +151,12 @@ export default {
       ],
       doneLoading: false,
       doneList: [],
+      // 已办详情
+      doneDetailOpen: false,
+      doneDetailLoading: false,
+      doneDetailData: {},
+      doneDetailFormJson: '',
+      doneDetailFormData: {},
       noticeLoading: false,
       notifications: []
     }
@@ -145,14 +188,28 @@ export default {
     },
     loadDoneList() {
       this.doneLoading = true
-      import('@/api/activiti/processStart').then(({ myApplications }) => {
+      myApplications({ status: 'completed' }).then(res => {
+        this.doneList = res.data || []
+      }).catch(() => {
         this.doneList = []
       }).finally(() => {
         this.doneLoading = false
       })
     },
     viewDoneDetail(row) {
-      this.$message.info('已办任务详情功能开发中')
+      this.doneDetailData = row
+      this.doneDetailFormJson = ''
+      this.doneDetailFormData = {}
+      this.doneDetailOpen = true
+      this.doneDetailLoading = true
+      getProcessFormData(row.businessKey).then(res => {
+        if (res.data) {
+          this.doneDetailFormJson = res.data.formJson || ''
+          this.doneDetailFormData = buildFormDataMap(res.data.formData)
+        }
+      }).finally(() => {
+        this.doneDetailLoading = false
+      })
     },
     loadNotifications() {
       this.noticeLoading = true
