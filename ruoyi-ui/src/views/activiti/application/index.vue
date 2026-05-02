@@ -43,8 +43,10 @@
       </el-table-column>
     </el-table>
 
+    <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
+
     <!-- 详情对话框 -->
-    <el-dialog title="申请详情" :visible.sync="detailOpen" v-if="detailOpen" width="700px" append-to-body>
+    <el-dialog title="申请详情" :visible.sync="detailOpen" v-if="detailOpen" width="750px" append-to-body>
       <div v-loading="detailLoading">
         <h4 style="margin-top: 0">{{ detailData.processName }}</h4>
         <el-descriptions :column="2" border size="small" style="margin-bottom: 15px">
@@ -64,6 +66,31 @@
           mode="readonly"
         />
         <el-empty v-else description="暂无表单数据"></el-empty>
+
+        <!-- 审批时间线 -->
+        <div v-if="detailTimeline.nodes && detailTimeline.nodes.length > 0">
+          <el-divider content-position="left">审批时间线</el-divider>
+          <el-timeline>
+            <el-timeline-item
+              v-for="(node, index) in detailTimeline.nodes"
+              :key="index"
+              :timestamp="node.startTime"
+              :type="timelineNodeType(node)"
+              :hollow="node.status === 'pending'"
+              placement="top"
+            >
+              <div>
+                <strong>{{ node.nodeName }}</strong>
+                <span v-if="node.assigneeName" style="margin-left: 8px; color: #909399;">{{ node.assigneeName }}</span>
+              </div>
+              <div v-if="node.endTime" style="font-size: 12px; color: #909399;">完成: {{ node.endTime }}</div>
+              <div v-if="node.comment" style="margin-top: 4px; color: #606266;">
+                <el-tag size="mini" :type="actionTagType(node.action)">{{ actionText(node.action) }}</el-tag>
+                {{ node.comment }}
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+        </div>
       </div>
       <div slot="footer">
         <el-button @click="detailOpen = false">关 闭</el-button>
@@ -74,6 +101,7 @@
 
 <script>
 import { myApplications, getProcessFormData } from '@/api/activiti/processStart'
+import { getTimeline } from '@/api/activiti/processInstance'
 import FormRenderer from '@/components/FormRenderer'
 import { buildFormDataMap } from '@/utils/formData'
 
@@ -85,16 +113,20 @@ export default {
       loading: false,
       showSearch: true,
       applicationList: [],
+      total: 0,
       queryParams: {
         processName: '',
-        status: ''
+        status: '',
+        pageNum: 1,
+        pageSize: 10
       },
       // 详情
       detailOpen: false,
       detailLoading: false,
       detailData: {},
       detailFormJson: '',
-      detailFormData: {}
+      detailFormData: {},
+      detailTimeline: {}
     }
   },
   created() {
@@ -104,16 +136,18 @@ export default {
     getList() {
       this.loading = true
       myApplications(this.queryParams).then(res => {
-        this.applicationList = res.data || []
+        this.applicationList = res.rows || res.data || []
+        this.total = res.total || 0
       }).finally(() => {
         this.loading = false
       })
     },
     handleQuery() {
+      this.queryParams.pageNum = 1
       this.getList()
     },
     resetQuery() {
-      this.queryParams = { processName: '', status: '' }
+      this.queryParams = { processName: '', status: '', pageNum: 1, pageSize: 10 }
       this.getList()
     },
     statusText(status) {
@@ -128,17 +162,35 @@ export default {
       this.detailData = row
       this.detailFormJson = ''
       this.detailFormData = {}
+      this.detailTimeline = {}
       this.detailOpen = true
       this.detailLoading = true
 
-      getProcessFormData(row.businessKey).then(res => {
+      const formPromise = getProcessFormData(row.businessKey).then(res => {
         if (res.data) {
           this.detailFormJson = res.data.formJson || ''
           this.detailFormData = buildFormDataMap(res.data.formData)
         }
-      }).finally(() => {
+      }).catch(() => {})
+
+      const timelinePromise = getTimeline(row.processInstanceId).then(res => {
+        this.detailTimeline = res.data || {}
+      }).catch(() => { this.detailTimeline = {} })
+
+      Promise.all([formPromise, timelinePromise]).finally(() => {
         this.detailLoading = false
       })
+    },
+    timelineNodeType(node) {
+      if (node.status === 'pending') return 'primary'
+      if (node.action === 'REJECT') return 'danger'
+      return 'success'
+    },
+    actionTagType(action) {
+      return { APPROVE: 'success', REJECT: 'danger', TRANSFER: 'warning' }[action] || 'info'
+    },
+    actionText(action) {
+      return { APPROVE: '通过', REJECT: '退回', TRANSFER: '转办' }[action] || '审批'
     }
   }
 }

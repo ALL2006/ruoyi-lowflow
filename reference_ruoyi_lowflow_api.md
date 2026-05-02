@@ -25,6 +25,7 @@ originSessionId: 7be227f3-5514-48d8-be29-dc955e82f1bc
   - body: `{"processDefinitionKey":"xxx", "processName":"xxx", "formData":{"field1":"value1"}}`
 - `GET /myApplications` — 我的申请（需要 `process:application:list` 权限），params: processName, status(running/completed)
 - `GET /formData/{businessKey}` — 查看表单数据（需要 `process:application:query` 权限）
+- `GET /allInstances` — 全部流程实例（管理员视角，内存分页），params: pageNum, pageSize, processName, status。返回 TableDataInfo `{total, rows:[AllProcessInstanceVO]}`，AllProcessInstanceVO 含 starterName 字段
 
 ## 待办任务 `/task`
 - `GET /list?pageNum=1&pageSize=10` — 待办列表（需要 `task:list` 权限）
@@ -65,6 +66,28 @@ originSessionId: 7be227f3-5514-48d8-be29-dc955e82f1bc
 
 ## 流程历史 `/historyFromData`
 - `GET /ByInstanceId/{instanceId}` — 按实例查表单历史
+
+## 抄送记录 `/cc`
+- `GET /myList?pageNum=1&pageSize=10` — 抄送给我的列表（无需特定权限，登录即可），返回分页 `{total, rows:[ActCcRecord]}`
+- `GET /unreadCount` — 未读抄送数量
+- `POST /read/{id}` — 标记抄送已读
+- `POST /readAll` — 全部标记已读
+
+### ActCcRecord 数据结构
+| 字段 | 说明 |
+|------|------|
+| id | 主键 |
+| processInstanceId | 流程实例ID |
+| processName | 流程名称 |
+| senderId | 发送人用户ID |
+| senderName | 发送人昵称 |
+| receiverId | 接收人用户ID |
+| receiverName | 接收人昵称 |
+| nodeId | 抄送节点ID |
+| nodeName | 抄送节点名称 |
+| businessKey | 业务key（用于查看表单详情） |
+| readFlag | 已读标记（0未读/1已读） |
+| createTime | 创建时间 |
 
 ---
 

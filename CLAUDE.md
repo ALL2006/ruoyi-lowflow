@@ -155,6 +155,21 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 - 监控看板：DashboardController(stats/taskRanking/trend) + echarts + 统计卡片
 - 字段清理：DraggableItem.vue保留19个有效字段（16基础输入+1上传+2布局），空壳高级字段已移除
 
+#### 流程看板整合（前端优化2）
+- 重写 dashboard/index.vue：双Tab（流程模型=完整设计列表+全屏设计器弹窗，流程数据=统计卡片+趋势图+排行榜+流程实例列表+审批时间线el-timeline弹窗）
+- 后端新增：AllProcessInstanceVO（含starterName）+ GET /process/start/allInstances（内存分页）
+- 前端新增：api/activiti/processInstance.js（listAllInstances + getTimeline）
+- 菜单整合：menu_id=2033聚合"我的事务"，删除冗余菜单(2020/2022/2007)，隐藏设计菜单树(2026/2027/2031)
+- Bug修复：application和myAffairs的 res.data → res.rows || res.data
+
+#### 抄送功能（前端优化3）
+- 新建 act_cc_record 表 + ActCcRecord 实体/Mapper/Service/Controller（4接口：myList/unreadCount/read/{id}/readAll）
+- CcDelegate 改造：从打日志→写数据库抄送记录
+- ProcessStartServiceImpl 改造：发起流程时遍历processJson的cc节点预写抄送记录
+- 前端 myAffairs 第5Tab：从"通知消息"替换为"抄送我的"（未读badge+标记已读+全部已读+查看流程表单详情）
+- 前端新增：api/activiti/cc.js
+- 修复：@PreAuthorize权限/userId查询/resultMap映射
+
 ## 文档导航
 
 ### 开发文档（根目录，日常开发用）
@@ -269,3 +284,5 @@ E:\newProject\
 | 2026-05-02 | 代码清理：HistoryFormDataCoroller.java → HistoryFormDataController.java（修正文件名+类名拼写错误），NginxConfig.java 清理未使用的华为OBS import | 前端2 |
 | 2026-05-02 | 前端优化（5模块）：P0修4bug（myAffairs loadDoneList空壳→正确调用API+已办详情弹窗、task组件名Leave→TaskList+权限标识修正、definition组件名ActIdGroup→ProcessDefinition）；P1修5项（task状态字符串常量映射、魔法分隔符防御性检查、buildFormDataMap提取到utils/formData.js公共工具、definition var→const）；P2补2项（task空状态el-empty、application分页/时间线标记需后端配合）；P3修1项（definition上传token动态获取） | 前端优化主控 |
 | 2026-05-02 | 权限标识修正：task/index.vue v-hasPermi从`activiti:task:approve`改为`task:edit`，与后端@PreAuthorize对齐，非admin用户可正常看到审批按钮 | 主控 |
+| 2026-05-02 | 流程看板整合：重写dashboard/index.vue双Tab（流程模型=设计列表+全屏设计器，流程数据=统计卡片+趋势图+排行榜+实例列表+审批时间线弹窗）；后端新增AllProcessInstanceVO+GET /process/start/allInstances端点（内存分页）；菜单整合：新增menu_id=2033聚合"我的事务"，删除冗余菜单(2020/2022/2007)，隐藏设计菜单树(2026/2027/2031)；修复application和myAffairs的res.data分页问题；代码已部署（925dd9b） | 前端优化2 |
+| 2026-05-02 | 抄送功能：新建act_cc_record表+ActCcRecord全套后端（4接口：myList/unreadCount/read/readAll）；改造CcDelegate从打日志→写数据库；ProcessStartServiceImpl发起时预写抄送记录；前端myAffairs第5Tab改为"抄送我的"（未读badge+已读标记+查看流程详情）；修复3个坑（权限注解/userId查询/resultMap映射）；代码已部署（40c91cc） | 前端优化3 |

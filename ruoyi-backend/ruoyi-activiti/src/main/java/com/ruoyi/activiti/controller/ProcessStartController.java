@@ -1,6 +1,7 @@
 package com.ruoyi.activiti.controller;
 
 import com.ruoyi.activiti.domain.dto.StartProcessDTO;
+import com.ruoyi.activiti.domain.vo.AllProcessInstanceVO;
 import com.ruoyi.activiti.domain.vo.DeployedProcessVO;
 import com.ruoyi.activiti.domain.vo.MyApplicationVO;
 import com.ruoyi.activiti.service.IProcessStartService;
@@ -74,5 +75,34 @@ public class ProcessStartController extends BaseController {
     public AjaxResult getFormData(@PathVariable("businessKey") String businessKey) {
         Map<String, Object> data = processStartService.getFormDataByBusinessKey(businessKey);
         return AjaxResult.success(data);
+    }
+
+    @PreAuthorize("@ss.hasPermi('process:dashboard:query')")
+    @GetMapping("/allInstances")
+    public TableDataInfo allInstances(@RequestParam(required = false) String processName,
+                                       @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String starterName,
+                                       @RequestParam(required = false) String beginTime,
+                                       @RequestParam(required = false) String endTime) {
+        Integer pageNum = null;
+        Integer pageSize = null;
+        try {
+            com.ruoyi.common.core.page.PageDomain pageDomain = com.ruoyi.common.core.page.TableSupport.buildPageRequest();
+            if (pageDomain.getPageNum() != null && pageDomain.getPageSize() != null) {
+                pageNum = pageDomain.getPageNum();
+                pageSize = pageDomain.getPageSize();
+            }
+        } catch (Exception ignored) {
+        }
+
+        long total = processStartService.allProcessInstancesCount(processName, status, starterName, beginTime, endTime);
+        List<AllProcessInstanceVO> list = processStartService.allProcessInstances(processName, status, starterName, beginTime, endTime, pageNum, pageSize);
+
+        TableDataInfo rspData = new TableDataInfo();
+        rspData.setCode(200);
+        rspData.setMsg("查询成功");
+        rspData.setRows(list);
+        rspData.setTotal(total);
+        return rspData;
     }
 }
