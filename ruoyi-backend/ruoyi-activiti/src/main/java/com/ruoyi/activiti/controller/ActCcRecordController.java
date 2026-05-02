@@ -21,27 +21,27 @@ public class ActCcRecordController extends BaseController {
     @GetMapping("/myList")
     public TableDataInfo myList() {
         startPage();
-        String username = SecurityUtils.getUsername();
-        List<ActCcRecord> list = ccRecordService.getCcRecordsByReceiver(username);
+        String userId = String.valueOf(SecurityUtils.getLoginUser().getUser().getUserId());
+        List<ActCcRecord> list = ccRecordService.getCcRecordsByReceiver(userId);
         return getDataTable(list);
     }
 
     @GetMapping("/unreadCount")
     public AjaxResult unreadCount() {
-        String username = SecurityUtils.getUsername();
-        return AjaxResult.success(ccRecordService.getUnreadCount(username));
+        String userId = String.valueOf(SecurityUtils.getLoginUser().getUser().getUserId());
+        return AjaxResult.success(ccRecordService.getUnreadCount(userId));
     }
 
     @PutMapping("/read/{id}")
     public AjaxResult markAsRead(@PathVariable Long id) {
-        String username = SecurityUtils.getUsername();
-        return AjaxResult.success(ccRecordService.markAsRead(id, username));
+        String userId = String.valueOf(SecurityUtils.getLoginUser().getUser().getUserId());
+        return AjaxResult.success(ccRecordService.markAsRead(id, userId));
     }
 
     @PutMapping("/readAll")
     public AjaxResult markAllAsRead() {
-        String username = SecurityUtils.getUsername();
-        ccRecordService.markAllAsRead(username);
+        String userId = String.valueOf(SecurityUtils.getLoginUser().getUser().getUserId());
+        ccRecordService.markAllAsRead(userId);
         return AjaxResult.success();
     }
 }
