@@ -122,14 +122,14 @@
             <el-table-column label="时间" prop="createTime" width="160" />
             <el-table-column label="状态" width="80" align="center">
               <template slot-scope="scope">
-                <el-tag :type="scope.row.readStatus === 1 ? 'info' : 'danger'" size="mini">
-                  {{ scope.row.readStatus === 1 ? '已读' : '未读' }}
+                <el-tag :type="scope.row.isRead === 1 ? 'info' : 'danger'" size="mini">
+                  {{ scope.row.isRead === 1 ? '已读' : '未读' }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="100" align="center">
               <template slot-scope="scope">
-                <el-button v-if="scope.row.readStatus !== 1" size="mini" type="text" @click="handleMarkRead(scope.row)">标为已读</el-button>
+                <el-button v-if="scope.row.isRead !== 1" size="mini" type="text" @click="handleMarkRead(scope.row)">标为已读</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -301,13 +301,13 @@ export default {
     },
     handleMarkRead(row) {
       markAsRead(row.id).then(() => {
-        row.readStatus = 1
+        row.isRead = 1
         this.noticeCount = Math.max(0, this.noticeCount - 1)
       })
     },
     handleMarkAllRead() {
       markAllAsRead().then(() => {
-        this.notifications.forEach(n => { n.readStatus = 1 })
+        this.notifications.forEach(n => { n.isRead = 1 })
         this.noticeCount = 0
         this.$message.success('已全部标记为已读')
       })
