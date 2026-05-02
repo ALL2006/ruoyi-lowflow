@@ -39,7 +39,7 @@ service.interceptors.response.use(res => {
         }
       ).then(() => {
         store.dispatch('LogOut').then(() => {
-          location.href = '/index';
+          location.href = '/oa/login';
         })
       })
     } else if (code === 500) {
