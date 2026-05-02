@@ -152,7 +152,18 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
         Authentication.setAuthenticatedUserId(SecurityUtils.getUsername());
         ProcessInstance processInstance = runtimeService.startProcessInstanceByKey(key, businessKey, variables);
-        runtimeService.setProcessInstanceName(processInstance.getId(), processName);
+        String processInstanceId = processInstance.getId();
+
+        // 检查流程是否仍处于运行时（无审批节点的流程会瞬间完成，从ACT_RU移到ACT_HI）
+        boolean stillRunning = true;
+        try {
+            runtimeService.createProcessInstanceQuery().processInstanceId(processInstanceId).singleResult();
+        } catch (Exception e) {
+            stillRunning = false;
+        }
+        if (stillRunning) {
+            try { runtimeService.setProcessInstanceName(processInstanceId, processName); } catch (Exception ignored) {}
+        }
 
         // P0-1: 将当前表单快照JSON存入流程变量，后续查看详情时使用快照而非最新formJson
         String formJsonSnapshot = design.getFormJson();
@@ -160,19 +171,21 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         if (latestSnapshot != null && StringUtils.isNotEmpty(latestSnapshot.getFormJson())) {
             formJsonSnapshot = latestSnapshot.getFormJson();
         }
-        runtimeService.setVariable(processInstance.getId(), "_formJsonSnapshot", formJsonSnapshot);
+        if (stillRunning) {
+            try { runtimeService.setVariable(processInstanceId, "_formJsonSnapshot", formJsonSnapshot); } catch (Exception ignored) {}
+        }
 
         saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
 
         // P1-1: 保存结构化表单数据
-        saveStructuredFormData(processInstance.getId(), businessKey, design.getId(), design.getFormJson(), dto.getFormData(), "提交申请");
+        saveStructuredFormData(processInstanceId, businessKey, design.getId(), design.getFormJson(), dto.getFormData(), "提交申请");
 
         // P1-2: 记录操作日志
-        saveOperationLog("START", processInstance.getId(), null, businessKey, design.getId(), "发起流程: " + processName);
+        saveOperationLog("START", processInstanceId, null, businessKey, design.getId(), "发起流程: " + processName);
 
         // 通知第一个审批人
         try {
-            List<Task> tasks = taskService.createTaskQuery().processInstanceId(processInstance.getId()).list();
+            List<Task> tasks = taskService.createTaskQuery().processInstanceId(processInstanceId).list();
             for (Task t : tasks) {
                 if (t.getAssignee() != null) {
                     try {
@@ -200,7 +213,7 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                 String ccNodeName = entry[1];
                 String ccUserId = entry[2];
                 ActCcRecord record = new ActCcRecord();
-                record.setProcessInstanceId(processInstance.getId());
+                record.setProcessInstanceId(processInstanceId);
                 record.setProcessName(processName);
                 record.setTaskName(ccNodeName);
                 record.setSenderId(sender);
