@@ -3,24 +3,29 @@ package com.ruoyi.activiti.service.impl;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.ruoyi.activiti.domain.ActCcRecord;
 import com.ruoyi.activiti.domain.ActFlowDesign;
 import com.ruoyi.activiti.domain.ActWorkflowFormData;
 import com.ruoyi.activiti.domain.WfFormVersion;
 import com.ruoyi.activiti.domain.WfFormData;
 import com.ruoyi.activiti.domain.WfOperationLog;
 import com.ruoyi.activiti.domain.dto.StartProcessDTO;
+import com.ruoyi.activiti.domain.vo.AllProcessInstanceVO;
 import com.ruoyi.activiti.domain.vo.DeployedProcessVO;
 import com.ruoyi.activiti.domain.vo.MyApplicationVO;
 import com.ruoyi.activiti.mapper.ActFlowDesignMapper;
 import com.ruoyi.activiti.mapper.WfFormVersionMapper;
 import com.ruoyi.activiti.mapper.WfFormDataMapper;
 import com.ruoyi.activiti.mapper.WfOperationLogMapper;
+import com.ruoyi.activiti.service.IActCcRecordService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.IProcessStartService;
 import com.ruoyi.activiti.service.ISysNotificationService;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.system.service.ISysUserService;
 import org.activiti.engine.impl.identity.Authentication;
 import org.activiti.engine.HistoryService;
 import org.activiti.engine.RepositoryService;
@@ -68,10 +73,16 @@ public class ProcessStartServiceImpl implements IProcessStartService {
     private ISysNotificationService notificationService;
 
     @Autowired
+    private IActCcRecordService ccRecordService;
+
+    @Autowired
     private WfFormDataMapper wfFormDataMapper;
 
     @Autowired
     private WfOperationLogMapper wfOperationLogMapper;
+
+    @Autowired
+    private ISysUserService sysUserService;
 
     @Override
     public List<DeployedProcessVO> listDeployableProcesses() {
@@ -178,6 +189,27 @@ public class ProcessStartServiceImpl implements IProcessStartService {
             }
         } catch (Exception e) {
             log.warn("发送审批通知失败: {}", e.getMessage());
+        }
+
+        // 检查processJson中的cc节点，写入抄送记录
+        try {
+            String sender = SecurityUtils.getUsername();
+            List<String[]> ccEntries = extractCcUsers(design.getProcessJson());
+            for (String[] entry : ccEntries) {
+                String ccNodeId = entry[0];
+                String ccNodeName = entry[1];
+                String ccUserId = entry[2];
+                ActCcRecord record = new ActCcRecord();
+                record.setProcessInstanceId(processInstance.getId());
+                record.setProcessName(processName);
+                record.setTaskName(ccNodeName);
+                record.setSenderId(sender);
+                record.setReceiverId(ccUserId);
+                record.setBusinessKey(businessKey);
+                ccRecordService.insertCcRecord(record);
+            }
+        } catch (Exception e) {
+            log.warn("写入抄送记录失败: {}", e.getMessage());
         }
 
         return businessKey;
@@ -334,6 +366,157 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                 if (!status.equals(instanceStatus)) {
                     continue;
                 }
+            }
+            count++;
+        }
+        return count;
+    }
+
+    @Override
+    public List<AllProcessInstanceVO> allProcessInstances(String processName, String status, String starterName, String beginTime, String endTime, Integer pageNum, Integer pageSize) {
+        List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
+                .orderByProcessInstanceStartTime().desc()
+                .list();
+
+        Map<String, ActFlowDesign> designCache = new HashMap<>();
+        Map<String, String> userNameCache = new HashMap<>();
+        List<AllProcessInstanceVO> allFiltered = new ArrayList<>();
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+
+        for (HistoricProcessInstance hpi : instances) {
+            String key = hpi.getProcessDefinitionKey();
+            ActFlowDesign design = designCache.computeIfAbsent(key, k -> {
+                List<ActFlowDesign> list = actFlowDesignMapper.selectActFlowDesignByCode(k);
+                return (list != null && !list.isEmpty()) ? list.get(0) : null;
+            });
+
+            if (StringUtils.isNotEmpty(processName)) {
+                String name = design != null ? design.getName() : key;
+                if (!name.contains(processName)) {
+                    continue;
+                }
+            }
+
+            String instanceStatus = hpi.getEndTime() != null ? "completed" : "running";
+            if (StringUtils.isNotEmpty(status) && !status.equals(instanceStatus)) {
+                continue;
+            }
+
+            if (StringUtils.isNotEmpty(starterName)) {
+                String startUser = hpi.getStartUserId();
+                if (StringUtils.isEmpty(startUser)) continue;
+                String nickName = userNameCache.computeIfAbsent(startUser, u -> {
+                    try {
+                        SysUser user = sysUserService.selectUserByUserName(u);
+                        return user != null ? user.getNickName() : u;
+                    } catch (Exception e) {
+                        return u;
+                    }
+                });
+                if (!nickName.contains(starterName) && !startUser.contains(starterName)) {
+                    continue;
+                }
+            }
+
+            if (StringUtils.isNotEmpty(beginTime) && hpi.getStartTime() != null) {
+                try {
+                    String startStr = sdf.format(hpi.getStartTime());
+                    if (startStr.compareTo(beginTime) < 0) continue;
+                } catch (Exception ignored) {}
+            }
+            if (StringUtils.isNotEmpty(endTime) && hpi.getStartTime() != null) {
+                try {
+                    String startStr = sdf.format(hpi.getStartTime());
+                    if (startStr.compareTo(endTime) > 0) continue;
+                } catch (Exception ignored) {}
+            }
+
+            AllProcessInstanceVO vo = new AllProcessInstanceVO();
+            vo.setProcessInstanceId(hpi.getId());
+            vo.setProcessName(design != null ? design.getName() : key);
+            vo.setBusinessKey(hpi.getBusinessKey());
+            vo.setStartTime(hpi.getStartTime() != null ? DateUtils.parseDateToStr("yyyy-MM-dd HH:mm:ss", hpi.getStartTime()) : "");
+            vo.setEndTime(hpi.getEndTime() != null ? DateUtils.parseDateToStr("yyyy-MM-dd HH:mm:ss", hpi.getEndTime()) : null);
+            vo.setStatus(instanceStatus);
+
+            if (StringUtils.isNotEmpty(hpi.getStartUserId())) {
+                vo.setStarterName(userNameCache.computeIfAbsent(hpi.getStartUserId(), u -> {
+                    try {
+                        SysUser user = sysUserService.selectUserByUserName(u);
+                        return user != null ? user.getNickName() : u;
+                    } catch (Exception e) {
+                        return u;
+                    }
+                }));
+            }
+
+            if ("running".equals(instanceStatus)) {
+                List<Task> tasks = taskService.createTaskQuery().processInstanceId(hpi.getId()).list();
+                if (!tasks.isEmpty()) {
+                    vo.setCurrentTaskName(tasks.stream().map(Task::getName).collect(Collectors.joining(", ")));
+                    vo.setCurrentAssignee(tasks.stream()
+                            .map(Task::getAssignee).filter(java.util.Objects::nonNull)
+                            .map(a -> userNameCache.computeIfAbsent(a, u -> {
+                                try {
+                                    SysUser user = sysUserService.selectUserByUserName(u);
+                                    return user != null ? user.getNickName() : u;
+                                } catch (Exception e) { return u; }
+                            }))
+                            .collect(Collectors.joining(", ")));
+                }
+            }
+
+            allFiltered.add(vo);
+        }
+
+        if (pageNum != null && pageSize != null && pageNum > 0 && pageSize > 0) {
+            int from = (pageNum - 1) * pageSize;
+            int to = Math.min(from + pageSize, allFiltered.size());
+            if (from >= allFiltered.size()) {
+                return new ArrayList<>();
+            }
+            return allFiltered.subList(from, to);
+        }
+        return allFiltered;
+    }
+
+    @Override
+    public long allProcessInstancesCount(String processName, String status, String starterName, String beginTime, String endTime) {
+        List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
+                .list();
+
+        if (StringUtils.isEmpty(processName) && StringUtils.isEmpty(status) && StringUtils.isEmpty(starterName) && StringUtils.isEmpty(beginTime) && StringUtils.isEmpty(endTime)) {
+            return instances.size();
+        }
+
+        Map<String, ActFlowDesign> designCache = new HashMap<>();
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        long count = 0;
+
+        for (HistoricProcessInstance hpi : instances) {
+            String key = hpi.getProcessDefinitionKey();
+            if (StringUtils.isNotEmpty(processName)) {
+                ActFlowDesign design = designCache.computeIfAbsent(key, k -> {
+                    List<ActFlowDesign> list = actFlowDesignMapper.selectActFlowDesignByCode(k);
+                    return (list != null && !list.isEmpty()) ? list.get(0) : null;
+                });
+                String name = design != null ? design.getName() : key;
+                if (!name.contains(processName)) continue;
+            }
+            if (StringUtils.isNotEmpty(status)) {
+                String instanceStatus = hpi.getEndTime() != null ? "completed" : "running";
+                if (!status.equals(instanceStatus)) continue;
+            }
+            if (StringUtils.isNotEmpty(beginTime) && hpi.getStartTime() != null) {
+                try {
+                    if (sdf.format(hpi.getStartTime()).compareTo(beginTime) < 0) continue;
+                } catch (Exception ignored) {}
+            }
+            if (StringUtils.isNotEmpty(endTime) && hpi.getStartTime() != null) {
+                try {
+                    if (sdf.format(hpi.getStartTime()).compareTo(endTime) > 0) continue;
+                } catch (Exception ignored) {}
             }
             count++;
         }
@@ -510,6 +693,47 @@ public class ProcessStartServiceImpl implements IProcessStartService {
             wfOperationLogMapper.insert(logEntry);
         } catch (Exception e) {
             log.warn("记录操作日志失败: {}", e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String[]> extractCcUsers(String processJsonStr) {
+        List<String[]> result = new ArrayList<>();
+        if (StringUtils.isEmpty(processJsonStr)) return result;
+        try {
+            JSONObject processModel = JSON.parseObject(processJsonStr);
+            JSONObject process = processModel.getJSONObject("process");
+            if (process != null) {
+                collectCcUsers(process, result);
+            }
+        } catch (Exception e) {
+            log.warn("解析processJson提取抄送用户失败: {}", e.getMessage());
+        }
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void collectCcUsers(JSONObject node, List<String[]> result) {
+        String type = node.getString("type");
+        String id = node.getString("id");
+        String name = node.getString("name");
+        if ("cc".equals(type)) {
+            List<String> users = (List<String>) node.get("users");
+            if (users != null) {
+                for (String userId : users) {
+                    result.add(new String[]{id, name != null ? name : "抄送", userId});
+                }
+            }
+        }
+        JSONObject next = node.getJSONObject("next");
+        if (next != null) {
+            collectCcUsers(next, result);
+        }
+        JSONArray branches = node.getJSONArray("branches");
+        if (branches != null) {
+            for (int i = 0; i < branches.size(); i++) {
+                collectCcUsers(branches.getJSONObject(i), result);
+            }
         }
     }
 }

@@ -16,7 +16,7 @@
           <i :class="item.icon"></i>
           <span class="menu-label">{{ item.label }}</span>
           <span v-if="item.key === 'todo' && todoCount > 0" class="menu-badge">{{ todoCount }}</span>
-          <span v-if="item.key === 'notice' && noticeCount > 0" class="menu-badge">{{ noticeCount }}</span>
+          <span v-if="item.key === 'cc' && ccCount > 0" class="menu-badge">{{ ccCount }}</span>
         </div>
       </div>
     </div>
@@ -66,21 +66,26 @@
         <my-application />
       </div>
 
-      <!-- 通知消息 -->
-      <div v-if="activeSection === 'notice'" class="content-wrapper">
-        <div class="app-container">
+      <!-- 抄送我的 -->
+      <div v-if="activeSection === 'cc'" class="content-wrapper">
+        <div class="app-container" style="background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,0.06)">
           <div class="notice-header">
-            <h3 style="margin: 0">通知消息</h3>
-            <el-button size="small" type="primary" plain @click="handleMarkAllRead" :disabled="noticeCount === 0">全部已读</el-button>
+            <h3 style="margin: 0">抄送我的</h3>
+            <el-button size="small" type="primary" plain @click="handleCcMarkAllRead" :disabled="ccCount === 0">全部已读</el-button>
           </div>
-          <el-table v-loading="noticeLoading" :data="notifications" stripe>
-            <el-table-column label="消息类型" width="100" align="center">
+          <el-table v-loading="ccLoading" :data="ccList" stripe>
+            <el-table-column label="流程名称" min-width="140" show-overflow-tooltip>
               <template slot-scope="scope">
-                <el-tag size="mini" :type="noticeTypeTag(scope.row.type)">{{ noticeTypeText(scope.row.type) }}</el-tag>
+                <span>{{ scope.row.processName || '—' }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="消息内容" prop="content" min-width="300" show-overflow-tooltip />
-            <el-table-column label="时间" prop="createTime" width="160" />
+            <el-table-column label="抄送节点" prop="taskName" width="120" align="center" />
+            <el-table-column label="抄送人" prop="senderId" width="100" align="center">
+              <template slot-scope="scope">
+                <span>{{ scope.row.senderId || '系统' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="抄送时间" prop="createTime" width="160" align="center" />
             <el-table-column label="状态" width="80" align="center">
               <template slot-scope="scope">
                 <el-tag :type="scope.row.readStatus === 1 ? 'info' : 'danger'" size="mini">
@@ -88,19 +93,20 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="100" align="center">
+            <el-table-column label="操作" width="140" align="center">
               <template slot-scope="scope">
-                <el-button v-if="scope.row.readStatus !== 1" size="mini" type="text" @click="handleMarkRead(scope.row)">标为已读</el-button>
+                <el-button size="mini" type="text" icon="el-icon-view" @click="viewCcDetail(scope.row)">详情</el-button>
+                <el-button v-if="scope.row.readStatus !== 1" size="mini" type="text" @click="handleCcMarkRead(scope.row)">标为已读</el-button>
               </template>
             </el-table-column>
           </el-table>
-          <el-empty v-if="!noticeLoading && notifications.length === 0" description="暂无通知消息" />
+          <el-empty v-if="!ccLoading && ccList.length === 0" description="暂无抄送记录" />
         </div>
       </div>
     </div>
 
-    <!-- 已办任务详情弹窗 -->
-    <el-dialog title="已办详情" :visible.sync="doneDetailOpen" v-if="doneDetailOpen" width="700px" append-to-body>
+    <!-- 已办任务/抄送详情弹窗 -->
+    <el-dialog title="详情" :visible.sync="doneDetailOpen" v-if="doneDetailOpen" width="700px" append-to-body>
       <div v-loading="doneDetailLoading">
         <h4 style="margin-top:0">{{ doneDetailData.processName }}</h4>
         <el-descriptions :column="2" border size="small" style="margin-bottom:15px">
@@ -132,7 +138,7 @@ import FormRenderer from '@/components/FormRenderer'
 import { listTask } from '@/api/activiti/task'
 import { myApplications, getProcessFormData } from '@/api/activiti/processStart'
 import { buildFormDataMap } from '@/utils/formData'
-import { getAllNotifications, getUnreadCount, markAsRead, markAllAsRead } from '@/api/activiti/notification'
+import { getCcList, getCcUnreadCount, markCcAsRead, markCcAllAsRead } from '@/api/activiti/cc'
 
 export default {
   name: 'MyAffairs',
@@ -141,36 +147,37 @@ export default {
     return {
       activeSection: 'start',
       todoCount: 0,
-      noticeCount: 0,
+      ccCount: 0,
       menuItems: [
         { key: 'start', icon: 'el-icon-s-promotion', label: '发起流程' },
         { key: 'todo', icon: 'el-icon-s-check', label: '我的待办' },
         { key: 'done', icon: 'el-icon-circle-check', label: '已办任务' },
         { key: 'mine', icon: 'el-icon-s-order', label: '我发起的' },
-        { key: 'notice', icon: 'el-icon-bell', label: '通知消息' }
+        { key: 'cc', icon: 'el-icon-message', label: '抄送我的' }
       ],
       doneLoading: false,
       doneList: [],
-      // 已办详情
+      // 已办/抄送详情
       doneDetailOpen: false,
       doneDetailLoading: false,
       doneDetailData: {},
       doneDetailFormJson: '',
       doneDetailFormData: {},
-      noticeLoading: false,
-      notifications: []
+      // 抄送
+      ccLoading: false,
+      ccList: []
     }
   },
   watch: {
     activeSection(val) {
       if (val === 'done') this.loadDoneList()
-      if (val === 'notice') this.loadNotifications()
+      if (val === 'cc') this.loadCcList()
       if (val === 'todo') this.loadTodoCount()
     }
   },
   created() {
     this.loadTodoCount()
-    this.loadNoticeCount()
+    this.loadCcCount()
   },
   methods: {
     handleSectionChange(key) {
@@ -181,15 +188,15 @@ export default {
         this.todoCount = res.total || 0
       }).catch(() => {})
     },
-    loadNoticeCount() {
-      getUnreadCount().then(res => {
-        this.noticeCount = res.data || 0
+    loadCcCount() {
+      getCcUnreadCount().then(res => {
+        this.ccCount = res.data || 0
       }).catch(() => {})
     },
     loadDoneList() {
       this.doneLoading = true
       myApplications({ status: 'completed' }).then(res => {
-        this.doneList = res.data || []
+        this.doneList = res.rows || res.data || []
       }).catch(() => {
         this.doneList = []
       }).finally(() => {
@@ -211,36 +218,55 @@ export default {
         this.doneDetailLoading = false
       })
     },
-    loadNotifications() {
-      this.noticeLoading = true
-      getAllNotifications().then(res => {
-        this.notifications = res.data || []
+    // 抄送相关
+    loadCcList() {
+      this.ccLoading = true
+      getCcList().then(res => {
+        this.ccList = res.rows || res.data || []
       }).catch(() => {
-        this.notifications = []
+        this.ccList = []
       }).finally(() => {
-        this.noticeLoading = false
+        this.ccLoading = false
       })
     },
-    handleMarkRead(row) {
-      markAsRead(row.id).then(() => {
+    handleCcMarkRead(row) {
+      markCcAsRead(row.id).then(() => {
         row.readStatus = 1
-        this.noticeCount = Math.max(0, this.noticeCount - 1)
+        this.ccCount = Math.max(0, this.ccCount - 1)
       })
     },
-    handleMarkAllRead() {
-      markAllAsRead().then(() => {
-        this.notifications.forEach(n => { n.readStatus = 1 })
-        this.noticeCount = 0
+    handleCcMarkAllRead() {
+      markCcAllAsRead().then(() => {
+        this.ccList.forEach(n => { n.readStatus = 1 })
+        this.ccCount = 0
         this.$message.success('已全部标记为已读')
       })
     },
-    noticeTypeText(type) {
-      const map = { task_assign: '任务', task_complete: '完成', system: '系统' }
-      return map[type] || '通知'
-    },
-    noticeTypeTag(type) {
-      const map = { task_assign: 'warning', task_complete: 'success', system: 'info' }
-      return map[type] || ''
+    viewCcDetail(row) {
+      if (row.readStatus !== 1) {
+        markCcAsRead(row.id).then(() => {
+          row.readStatus = 1
+          this.ccCount = Math.max(0, this.ccCount - 1)
+        })
+      }
+      // 复用已办详情弹窗查看流程表单
+      this.doneDetailData = { processName: row.processName, startTime: row.createTime, endTime: null }
+      this.doneDetailFormJson = ''
+      this.doneDetailFormData = {}
+      this.doneDetailOpen = true
+      this.doneDetailLoading = true
+      if (row.businessKey) {
+        getProcessFormData(row.businessKey).then(res => {
+          if (res.data) {
+            this.doneDetailFormJson = res.data.formJson || ''
+            this.doneDetailFormData = buildFormDataMap(res.data.formData)
+          }
+        }).finally(() => {
+          this.doneDetailLoading = false
+        })
+      } else {
+        this.doneDetailLoading = false
+      }
     }
   }
 }

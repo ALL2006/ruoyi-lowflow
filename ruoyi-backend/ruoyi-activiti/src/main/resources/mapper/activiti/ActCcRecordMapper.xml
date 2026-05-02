@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.activiti.mapper.ActCcRecordMapper">
+
+    <insert id="insertCcRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO act_cc_record (process_instance_id, process_name, task_id, task_name, sender_id, receiver_id, business_key, create_time, read_status)
+        VALUES (#{processInstanceId}, #{processName}, #{taskId}, #{taskName}, #{senderId}, #{receiverId}, #{businessKey}, NOW(), 0)
+    </insert>
+
+    <select id="selectByReceiverId" resultType="com.ruoyi.activiti.domain.ActCcRecord">
+        SELECT id, process_instance_id, process_name, task_id, task_name, sender_id, receiver_id, business_key, create_time, read_status
+        FROM act_cc_record
+        WHERE receiver_id = #{receiverId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectUnreadCountByReceiverId" resultType="int">
+        SELECT COUNT(*) FROM act_cc_record WHERE receiver_id = #{receiverId} AND read_status = 0
+    </select>
+
+    <update id="markAsRead">
+        UPDATE act_cc_record SET read_status = 1 WHERE id = #{id} AND receiver_id = #{receiverId}
+    </update>
+
+    <update id="markAllAsRead">
+        UPDATE act_cc_record SET read_status = 1 WHERE receiver_id = #{receiverId} AND read_status = 0
+    </update>
+
+</mapper>
