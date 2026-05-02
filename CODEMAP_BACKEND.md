@@ -67,8 +67,8 @@ ruoyi-backend/
 - **方法**:
   - `GET /gethighLine?instanceId=` — 获取流程高亮图
 
-### HistoryFormDataController — 表单历史
-- **路径**: `ruoyi-activiti/.../controller/HistoryFormDataController.java`
+### HistoryFormDataCoroller — 表单历史（注意：文件名拼写缺少字母l）
+- **路径**: `ruoyi-activiti/.../controller/HistoryFormDataCoroller.java`
 - **映射**: `/historyFromData`
 - **方法**:
   - `GET /ByInstanceId/{instanceId}` — 按实例查表单历史

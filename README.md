@@ -23,7 +23,7 @@
 通过四Tab页面的模式，完成从表单到流程的一站式设计：
 
 - **① 基础设置** — 图标颜色选择、流程标识/名称/分组、描述、流程管理员
-- **② 表单设计** — 三栏拖拽式表单设计器（16基础字段 + 14高级字段），基于vuedraggable
+- **② 表单设计** — 三栏拖拽式表单设计器（19种有效字段：16基础+1上传+2布局），基于vuedraggable
 - **③ 流程设计** — 可视化流程设计器，支持9种节点类型（发起/审批/抄送/条件分支/互斥网关/计时/通知/服务/结束），通过iframe嵌入lowflow-design
 - **④ 高级设置** — 撤销控制、流程标题、打印模板、审批人重复处理
 
@@ -45,7 +45,12 @@
 - 流程设计CRUD（新增/编辑/删除/复制）
 - 一键部署到Activiti引擎（JSON → BPMN XML自动转换）
 - 流程定义管理（版本管理/挂起/激活/导出XML）
-- 任务审批（待办/已办、表单查看、审批提交）
+- 高级审批功能（审批通过/退回上一步/退回发起人/转办）
+- 审批意见（通过/退回/转办均支持附带评论）
+- 站内信通知（流程自动通知 + Navbar铃铛组件 + 未读计数）
+- 流程监控看板（统计卡片 + echarts趋势图 + 待办排行榜）
+- 字段权限控制（每个节点可设置字段为编辑/只读/隐藏）
+- 操作日志（按业务键查询/最近操作记录）
 - 流程历史追踪（高亮图、表单版本记录）
 
 ### 系统管理（若依原生）
@@ -61,9 +66,9 @@
 ```
 ruoyi-lowflow/
 ├── ruoyi-backend/               # 后端（Spring Boot多模块）
-│   ├── ruoyi-admin/             #   启动模块，所有Controller
+│   ├── ruoyi-admin/             #   启动模块
 │   ├── ruoyi-activiti/          #   ⭐ Activiti工作流核心模块
-│   ├── ruoyi-workflow/          #   ⭐ 业务工作流（请假示例）
+│   ├── ruoyi-workflow/          #   业务工作流（请假示例）
 │   ├── ruoyi-framework/         #   安全框架（JWT/权限）
 │   ├── ruoyi-system/            #   系统管理
 │   ├── ruoyi-common/            #   公共工具
@@ -72,10 +77,17 @@ ruoyi-lowflow/
 ├── ruoyi-ui/                    # 前端（Vue 2 + Element UI）
 │   └── public/lowflow/          #   流程设计器构建产物（iframe加载）
 ├── lowflow-design/              # 流程设计器源码（Vue 3 + Vite）
-├── lowflow-design-converter/    # JSON→BPMN独立转换器（Spring Boot微服务）
+├── lowflow-design-converter/    # JSON→BPMN转换器（ruoyi-activiti通过Maven依赖引用）
 ├── sql/                         # 数据库脚本
-├── docs/                        # 📚 项目文档
-└── CLAUDE.md                    # AI开发认知文档
+├── deploy/                      # 部署配置（nginx/systemd/生产yml）
+├── docs/                        # 项目文档（14份+archive）
+│   └── archive/                 #   历史文档（提示词/旧计划）
+├── CLAUDE.md                    # AI开发认知文档
+├── CODEMAP_BACKEND.md           # 后端代码导航
+├── CODEMAP_FRONTEND.md          # 前端代码导航
+├── CODEMAP_DESIGNER.md          # 设计器代码导航
+├── reference_ruoyi_lowflow_api.md  # API端点与数据结构参考
+└── README.md                    # 本文档
 ```
 
 ## 快速开始
@@ -134,6 +146,7 @@ pnpm build        # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 | [CODEMAP_BACKEND.md](CODEMAP_BACKEND.md) | 后端代码导航 |
 | [CODEMAP_FRONTEND.md](CODEMAP_FRONTEND.md) | 前端代码导航 |
 | [CODEMAP_DESIGNER.md](CODEMAP_DESIGNER.md) | 设计器&转换器代码导航 |
+| [reference_ruoyi_lowflow_api.md](reference_ruoyi_lowflow_api.md) | API端点与数据结构参考 |
 
 ### 项目文档（深度分析，位于 docs/）
 

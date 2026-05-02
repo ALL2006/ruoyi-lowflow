@@ -31,6 +31,40 @@ originSessionId: 7be227f3-5514-48d8-be29-dc955e82f1bc
 - `GET /formDataShow/{taskID}` — 查看任务表单字段
 - `POST /formDataSave/{taskID}` — 审批提交（需要 `task:edit` 权限），body: `[{controlId, controlValue, controlIsParam}]`
 - `GET /startFormData/{taskID}` — 获取发起时的表单数据+设计器formJson
+- `POST /approve/{taskID}` — 审批通过（需要 `task:edit` 权限），body: TaskApprovalDTO `{comment, action, formData[]}`
+- `POST /reject/{taskID}` — 退回任务（需要 `task:edit` 权限），body: TaskRejectDTO `{comment, target}`
+  - target: "previous"=退回上一步, "initiator"=退回发起人
+- `POST /transfer/{taskID}` — 转办任务（需要 `task:edit` 权限），body: TaskTransferDTO `{targetUserId, comment}`
+
+## 流程设计 扩展端点 `/activiti/design`
+- `POST /field-permission/save` — 保存节点字段权限，body: `{designId, nodeId, permissions:[{fieldKey, permission}]}`
+  - permission: 0=隐藏, 1=只读, 2=编辑
+- `GET /field-permission/list?designId=&nodeId=` — 查询节点字段权限
+- `GET /stats/count?designId=` — 统计流程提交次数
+- `GET /stats/field?designId=&fieldKey=` — 统计某字段值分布
+- `GET /operation-log/list?businessKey=` — 查询业务操作日志
+- `GET /operation-log/recent?limit=50` — 最近操作日志
+
+## 流程监控看板 `/activiti/dashboard`
+- `GET /stats` — 总体统计（待办数/已完成数/进行中数）
+- `GET /taskRanking` — 待办任务排行榜（按审批人分组统计）
+- `GET /trend` — 流程趋势数据（按日期统计发起/完成数）
+
+## 站内通知 `/notification`
+- `GET /list?pageNum=1&pageSize=10` — 通知列表
+- `GET /unreadCount` — 未读数量
+- `POST /read/{id}` — 标记已读
+- `POST /readAll` — 全部标记已读
+- `GET /detail/{id}` — 通知详情
+
+## 流程定义管理 `/processDefinition`
+- `GET /list` — 流程定义列表（分页）
+- `GET /{id}` — 流程定义详情
+- `POST /upload` — 上传BPMN文件部署
+- `DELETE /{deploymentId}` — 删除部署
+
+## 流程历史 `/historyFromData`
+- `GET /ByInstanceId/{instanceId}` — 按实例查表单历史
 
 ---
 
@@ -292,9 +326,14 @@ nobody枚举值（审批人为空时）：`refuse` / `pass` / `admin` / `assign`
 
 ## 后端项目结构
 - Controller层: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/controller/`
-  - FlowDesignController → `/activiti/design`
+  - FlowDesignController → `/activiti/design`（含字段权限+统计+操作日志）
   - ProcessStartController → `/process/start`
-  - TaskController → `/task`
+  - TaskController → `/task`（含审批/退回/转办）
+  - DashboardController → `/activiti/dashboard`（监控看板）
+  - NotificationController → `/notification`（站内信5端点）
+  - ProcessDefinitionController → `/processDefinition`（流程定义管理）
+  - ActivitiHistoryController → `/activiti/history`（流程历史）
+  - HistoryFormDataCoroller → `/historyFromData`（表单历史，注意文件名拼写缺少l）
 - Service层: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/service/impl/`
   - ActFlowDesignServiceImpl (部署逻辑: processJson→ProcessModel→BPMN→XML→deploy)
   - ProcessStartServiceImpl (发起/我的申请/表单数据)
@@ -302,7 +341,7 @@ nobody枚举值（审批人为空时）：`refuse` / `pass` / `admin` / `assign`
 - 委托类: `ruoyi-activiti/src/main/java/com/ruoyi/activiti/delegate/`
   - CcDelegate (抄送节点，bean名ccDelegate，目前仅打日志)
   - NotifyDelegate (通知节点，bean名notifyDelegate，目前仅打日志)
-- 低代码节点模型: `ruoyi-activiti/src/main/java/com/lowflow/pojo/node/`
+- 低代码节点模型: `lowflow-design-converter/src/main/java/com/lowflow/pojo/node/`（ruoyi-activiti通过Maven依赖引用，不再有本地副本）
   - Node(基类, @JsonTypeInfo多态), StartNode, ApprovalNode, EndNode, ConditionNode, ExclusiveNode, CcNode, TimerNode, NotifyNode, ServiceNode
 
 ## 已知问题与Workaround（代码已修复，不需要再改）
@@ -314,12 +353,12 @@ nobody枚举值（审批人为空时）：`refuse` / `pass` / `admin` / `assign`
 - CcNode(抄送)使用`${ccDelegate}`，NotifyNode(通知)使用`${notifyDelegate}`——需要对应Spring Bean
   - 已修复：创建了`CcDelegate`和`NotifyDelegate`(`ruoyi-activiti/.../delegate/`)，目前仅打印日志
 
-## 已知未修复的问题（安全相关，不影响功能）
-- **JWT密钥硬编码**：application.yml 中 secret 为固定值 `abcdefghijklmnopqrstuvwxyz`，需改为环境变量注入
-- **FlowDesignController无权限注解**：所有接口缺少 `@PreAuthorize`
-- **postMessage使用通配符origin**：FlowDesignTab.vue 和 embed/index.vue 中 targetOrigin 为 `'*'`
-- **条件表达式无白名单校验**：ConditionNode 拼接UEL表达式时未校验字段名合法性
-- **Token过期快**：若依JWT token约30分钟过期，复杂测试需频繁重新登录
+## 已知已修复的安全问题（2026-05-01 Developer 4/7 修复）
+- ✅ **JWT密钥**：已改为 `${JWT_SECRET:...}` 环境变量注入
+- ✅ **FlowDesignController权限注解**：所有方法已添加 `@PreAuthorize`
+- ✅ **postMessage通配符origin**：已改为 `window.location.origin`
+- ✅ **UEL表达式白名单校验**：ConditionNode 已添加正则校验 + allowedFields白名单
+- ⚠️ **Token过期快**：若依JWT token约30分钟过期，复杂测试需频繁重新登录（未改）
 
 ## 已修复的排他网关问题（2026-04-30修复，commit 26d36fc）
 - **排他网关(ExclusiveNode) NPE** — 三个子问题叠加：

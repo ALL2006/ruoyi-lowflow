@@ -153,7 +153,7 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 - 站内信：sys_notification表 + NotificationController(5端点) + 流程自动通知 + Navbar铃铛组件
 - 转办功能：TaskTransferDTO(targetUserId,comment) + `POST /task/transfer/{taskId}`
 - 监控看板：DashboardController(stats/taskRanking/trend) + echarts + 统计卡片
-- 字段清理：DraggableItem.vue保留19个已实现字段（13基础+6高级）
+- 字段清理：DraggableItem.vue保留19个有效字段（16基础输入+1上传+2布局），空壳高级字段已移除
 
 ## 文档导航
 
@@ -215,17 +215,20 @@ pnpm build    # 构建，产物需复制到 ruoyi-ui/public/lowflow/
 
 ```
 E:\newProject\
-├── ruoyi-lowflow/                   # 主项目（唯一活跃代码）
-│   ├── ruoyi-backend/               # 后端
-│   ├── ruoyi-ui/                    # 前端
-│   ├── lowflow-design/              # 流程设计器
-│   ├── lowflow-design-converter/    # 转换器
-│   ├── sql/                         # 数据库脚本
-│   ├── CLAUDE.md                    # 本文档
-│   └── NEXT_AI_PROMPT.md            # 下一阶段开发详细需求
-└── _archive/                        # 归档（原始源码+压缩包）
-    ├── originals/                   # 原始若依源码（仅供参考）
-    └── zips/                        # 原始压缩包备份
+└── ruoyi-lowflow/                   # 主项目（唯一活跃代码）
+    ├── ruoyi-backend/               # 后端
+    ├── ruoyi-ui/                    # 前端
+    ├── lowflow-design/              # 流程设计器
+    ├── lowflow-design-converter/    # 转换器
+    ├── sql/                         # 数据库脚本
+    ├── deploy/                      # 部署配置（nginx/systemd/生产yml）
+    ├── docs/                        # 项目文档（14份+archive）
+    ├── CLAUDE.md                    # 本文档
+    ├── CODEMAP_BACKEND.md           # 后端代码导航
+    ├── CODEMAP_FRONTEND.md          # 前端代码导航
+    ├── CODEMAP_DESIGNER.md          # 设计器代码导航
+    ├── reference_ruoyi_lowflow_api.md  # API端点与数据结构
+    └── README.md                    # 项目说明
 ```
 
 ## UI设计规范
