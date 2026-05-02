@@ -184,7 +184,7 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
         snapshot.setCreatedTime(new Date());
         wfFormVersionMapper.insert(snapshot);
 
-        design.setVersion(currentVersion + 1);
+        // 不手动改version，Mapper XML 已用 version = version + 1 自动递增
         actFlowDesignMapper.updateActFlowDesign(design);
     }
 }

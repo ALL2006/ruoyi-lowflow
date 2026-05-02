@@ -87,7 +87,7 @@ public abstract class Node implements Serializable {
         String sourceRef;
         String targetRef;
         if (Objects.nonNull(next)) {
-            sourceRef = next.getPid();
+            sourceRef = next.getPid() != null ? next.getPid() : this.id;
             targetRef = next.getId();
         } else {
             if (StringUtils.isNotBlank(this.branchId)) {
