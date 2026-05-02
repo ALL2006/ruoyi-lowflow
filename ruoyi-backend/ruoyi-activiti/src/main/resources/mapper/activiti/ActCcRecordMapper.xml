@@ -2,12 +2,25 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.activiti.mapper.ActCcRecordMapper">
 
+    <resultMap type="com.ruoyi.activiti.domain.ActCcRecord" id="CcRecordResult">
+        <id property="id" column="id"/>
+        <result property="processInstanceId" column="process_instance_id"/>
+        <result property="processName" column="process_name"/>
+        <result property="taskId" column="task_id"/>
+        <result property="taskName" column="task_name"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="businessKey" column="business_key"/>
+        <result property="createTime" column="create_time"/>
+        <result property="readStatus" column="read_status"/>
+    </resultMap>
+
     <insert id="insertCcRecord" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO act_cc_record (process_instance_id, process_name, task_id, task_name, sender_id, receiver_id, business_key, create_time, read_status)
         VALUES (#{processInstanceId}, #{processName}, #{taskId}, #{taskName}, #{senderId}, #{receiverId}, #{businessKey}, NOW(), 0)
     </insert>
 
-    <select id="selectByReceiverId" resultType="com.ruoyi.activiti.domain.ActCcRecord">
+    <select id="selectByReceiverId" resultMap="CcRecordResult">
         SELECT id, process_instance_id, process_name, task_id, task_name, sender_id, receiver_id, business_key, create_time, read_status
         FROM act_cc_record
         WHERE receiver_id = #{receiverId}
