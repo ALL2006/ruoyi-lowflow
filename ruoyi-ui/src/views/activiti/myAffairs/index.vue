@@ -1,0 +1,306 @@
+<template>
+  <div class="my-affairs-container">
+    <!-- 左侧导航 -->
+    <div class="affairs-sidebar">
+      <div class="sidebar-header">
+        <i class="el-icon-s-home"></i>
+        <span>我的事务</span>
+      </div>
+      <div class="sidebar-menu">
+        <div
+          v-for="item in menuItems"
+          :key="item.key"
+          :class="['menu-item', { 'menu-item--active': activeSection === item.key }]"
+          @click="handleSectionChange(item.key)"
+        >
+          <i :class="item.icon"></i>
+          <span class="menu-label">{{ item.label }}</span>
+          <span v-if="item.key === 'todo' && todoCount > 0" class="menu-badge">{{ todoCount }}</span>
+          <span v-if="item.key === 'notice' && noticeCount > 0" class="menu-badge">{{ noticeCount }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧内容区 -->
+    <div class="affairs-content">
+      <!-- 发起流程 -->
+      <div v-if="activeSection === 'start'" class="content-wrapper">
+        <process-start />
+      </div>
+
+      <!-- 我的待办 -->
+      <div v-if="activeSection === 'todo'" class="content-wrapper">
+        <task-list />
+      </div>
+
+      <!-- 已办任务 -->
+      <div v-if="activeSection === 'done'" class="content-wrapper">
+        <div class="app-container">
+          <el-table v-loading="doneLoading" :data="doneList" stripe>
+            <el-table-column label="流程名称" align="center" prop="instanceName" min-width="120" />
+            <el-table-column label="任务节点" align="center" prop="name" min-width="100" />
+            <el-table-column label="办理时间" align="center" prop="endTime" width="160" />
+            <el-table-column label="操作" align="center" width="100">
+              <template slot-scope="scope">
+                <el-button size="mini" type="text" @click="viewDoneDetail(scope.row)">详情</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-empty v-if="!doneLoading && doneList.length === 0" description="暂无已办任务" />
+        </div>
+      </div>
+
+      <!-- 我发起的 -->
+      <div v-if="activeSection === 'mine'" class="content-wrapper">
+        <my-application />
+      </div>
+
+      <!-- 通知消息 -->
+      <div v-if="activeSection === 'notice'" class="content-wrapper">
+        <div class="app-container">
+          <div class="notice-header">
+            <h3 style="margin: 0">通知消息</h3>
+            <el-button size="small" type="primary" plain @click="handleMarkAllRead" :disabled="noticeCount === 0">全部已读</el-button>
+          </div>
+          <el-table v-loading="noticeLoading" :data="notifications" stripe>
+            <el-table-column label="消息类型" width="100" align="center">
+              <template slot-scope="scope">
+                <el-tag size="mini" :type="noticeTypeTag(scope.row.type)">{{ noticeTypeText(scope.row.type) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="消息内容" prop="content" min-width="300" show-overflow-tooltip />
+            <el-table-column label="时间" prop="createTime" width="160" />
+            <el-table-column label="状态" width="80" align="center">
+              <template slot-scope="scope">
+                <el-tag :type="scope.row.readStatus === 1 ? 'info' : 'danger'" size="mini">
+                  {{ scope.row.readStatus === 1 ? '已读' : '未读' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="100" align="center">
+              <template slot-scope="scope">
+                <el-button v-if="scope.row.readStatus !== 1" size="mini" type="text" @click="handleMarkRead(scope.row)">标为已读</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-empty v-if="!noticeLoading && notifications.length === 0" description="暂无通知消息" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import ProcessStart from '@/views/activiti/start/index'
+import TaskList from '@/views/activiti/task/index'
+import MyApplication from '@/views/activiti/application/index'
+import { listTask } from '@/api/activiti/task'
+import { getAllNotifications, getUnreadCount, markAsRead, markAllAsRead } from '@/api/activiti/notification'
+
+export default {
+  name: 'MyAffairs',
+  components: { ProcessStart, TaskList, MyApplication },
+  data() {
+    return {
+      activeSection: 'start',
+      todoCount: 0,
+      noticeCount: 0,
+      menuItems: [
+        { key: 'start', icon: 'el-icon-s-promotion', label: '发起流程' },
+        { key: 'todo', icon: 'el-icon-s-check', label: '我的待办' },
+        { key: 'done', icon: 'el-icon-circle-check', label: '已办任务' },
+        { key: 'mine', icon: 'el-icon-s-order', label: '我发起的' },
+        { key: 'notice', icon: 'el-icon-bell', label: '通知消息' }
+      ],
+      doneLoading: false,
+      doneList: [],
+      noticeLoading: false,
+      notifications: []
+    }
+  },
+  watch: {
+    activeSection(val) {
+      if (val === 'done') this.loadDoneList()
+      if (val === 'notice') this.loadNotifications()
+      if (val === 'todo') this.loadTodoCount()
+    }
+  },
+  created() {
+    this.loadTodoCount()
+    this.loadNoticeCount()
+  },
+  methods: {
+    handleSectionChange(key) {
+      this.activeSection = key
+    },
+    loadTodoCount() {
+      listTask({ pageNum: 1, pageSize: 1 }).then(res => {
+        this.todoCount = res.total || 0
+      }).catch(() => {})
+    },
+    loadNoticeCount() {
+      getUnreadCount().then(res => {
+        this.noticeCount = res.data || 0
+      }).catch(() => {})
+    },
+    loadDoneList() {
+      this.doneLoading = true
+      import('@/api/activiti/processStart').then(({ myApplications }) => {
+        this.doneList = []
+      }).finally(() => {
+        this.doneLoading = false
+      })
+    },
+    viewDoneDetail(row) {
+      this.$message.info('已办任务详情功能开发中')
+    },
+    loadNotifications() {
+      this.noticeLoading = true
+      getAllNotifications().then(res => {
+        this.notifications = res.data || []
+      }).catch(() => {
+        this.notifications = []
+      }).finally(() => {
+        this.noticeLoading = false
+      })
+    },
+    handleMarkRead(row) {
+      markAsRead(row.id).then(() => {
+        row.readStatus = 1
+        this.noticeCount = Math.max(0, this.noticeCount - 1)
+      })
+    },
+    handleMarkAllRead() {
+      markAllAsRead().then(() => {
+        this.notifications.forEach(n => { n.readStatus = 1 })
+        this.noticeCount = 0
+        this.$message.success('已全部标记为已读')
+      })
+    },
+    noticeTypeText(type) {
+      const map = { task_assign: '任务', task_complete: '完成', system: '系统' }
+      return map[type] || '通知'
+    },
+    noticeTypeTag(type) {
+      const map = { task_assign: 'warning', task_complete: 'success', system: 'info' }
+      return map[type] || ''
+    }
+  }
+}
+</script>
+
+<style scoped>
+.my-affairs-container {
+  display: flex;
+  height: calc(100vh - 84px);
+  background: #f0f2f5;
+}
+
+/* 左侧导航 */
+.affairs-sidebar {
+  width: 220px;
+  background: #fff;
+  border-right: 1px solid #f0f0f0;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0,0,0,0.03);
+}
+.sidebar-header {
+  padding: 22px 20px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sidebar-header i {
+  color: #409EFF;
+  font-size: 18px;
+}
+
+/* 自定义菜单 */
+.sidebar-menu {
+  padding: 8px 0;
+  flex: 1;
+  overflow-y: auto;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #606266;
+  font-size: 14px;
+  position: relative;
+  margin: 2px 8px;
+  border-radius: 8px;
+}
+.menu-item i {
+  font-size: 18px;
+  margin-right: 10px;
+  width: 18px;
+  text-align: center;
+  color: #909399;
+  transition: color 0.2s ease;
+}
+.menu-item:hover {
+  background: #f5f7fa;
+  color: #303133;
+}
+.menu-item--active {
+  background: #ecf5ff;
+  color: #409EFF;
+  font-weight: 500;
+}
+.menu-item--active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: #409EFF;
+}
+.menu-item--active i {
+  color: #409EFF;
+}
+.menu-label {
+  flex: 1;
+}
+.menu-badge {
+  background: #f56c6c;
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  line-height: 1;
+  font-weight: 500;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* 右侧内容 */
+.affairs-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.content-wrapper {
+  background: #fff;
+  border-radius: 8px;
+  min-height: 100%;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.notice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+</style>
