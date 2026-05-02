@@ -100,7 +100,7 @@ const delGroup = (index: number) => {
               <operator ref="operatorRef" v-model="item.operator" />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="10" v-if="item.field">
+          <el-col :xs="24" :sm="10" v-if="item.field && item.operator !== 'ul' && item.operator !== 'nu'">
             <el-form-item :prop="'conditions.' + index + '.value'" style="width: 100%">
               <Render
                 :field="$props.filterFields.find((e) => e.id === item.field) as Field"

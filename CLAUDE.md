@@ -286,3 +286,4 @@ E:\newProject\
 | 2026-05-02 | 权限标识修正：task/index.vue v-hasPermi从`activiti:task:approve`改为`task:edit`，与后端@PreAuthorize对齐，非admin用户可正常看到审批按钮 | 主控 |
 | 2026-05-02 | 流程看板整合：重写dashboard/index.vue双Tab（流程模型=设计列表+全屏设计器，流程数据=统计卡片+趋势图+排行榜+实例列表+审批时间线弹窗）；后端新增AllProcessInstanceVO+GET /process/start/allInstances端点（内存分页）；菜单整合：新增menu_id=2033聚合"我的事务"，删除冗余菜单(2020/2022/2007)，隐藏设计菜单树(2026/2027/2031)；修复application和myAffairs的res.data分页问题；代码已部署（925dd9b） | 前端优化2 |
 | 2026-05-02 | 抄送功能：新建act_cc_record表+ActCcRecord全套后端（4接口：myList/unreadCount/read/readAll）；改造CcDelegate从打日志→写数据库；ProcessStartServiceImpl发起时预写抄送记录；前端myAffairs第5Tab改为"抄送我的"（未读badge+已读标记+查看流程详情）；修复3个坑（权限注解/userId查询/resultMap映射）；代码已部署（40c91cc） | 前端优化3 |
+| 2026-05-02 | 排他网关条件修复：清理线上4个卡住流程实例（ACT_RU_*逐表清理）；Operator.vue运算符从4→11个补全（与后端operatorMap对齐）；"为空/不为空"隐藏值输入框；流程分组计数修复（group_id null→'other'+allDesignTotal）；**踩坑：正确部署路径是/opt/ruoyi-lowflow/dist/而非/var/www/oa/** | 前端优化4 |

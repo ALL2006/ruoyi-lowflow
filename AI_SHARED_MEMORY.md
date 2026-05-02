@@ -1088,6 +1088,28 @@ StartNode、ApprovalNode、CcNode都支持表单字段权限：
 | `/processDefinition/**` permitAll | 未确认 | 未修 | 仍为permitAll |
 | `/activitiHistory/**` permitAll | 未确认 | 未修 | 仍为permitAll |
 
+### 主控3：前端优化4 交叉补充（2026-05-02）
+
+#### 排他网关条件表达式修复
+- 清理线上4个卡住流程实例：ACT_RU_VARIABLE → ACT_RU_IDENTITYLINK → ACT_RU_TASK → ACT_RU_EVENT_SUBSCR → ACT_RU_EXECUTION 逐表清理
+- exclusive_multi_end_2026 版本2含旧 var:gt 格式，其余版本正常
+- 清理后运行实例归零
+
+#### 前端运算符补全
+- `lowflow-design/src/components/AdvancedFilter/Operator.vue`：4→11个运算符（+gt/lt/ge/le/lk/ul/nu）
+- `lowflow-design/src/components/AdvancedFilter/index.vue`：v-if隐藏"为空/不为空"值输入框
+- 运算符 value 与后端 ConditionNode.java operatorMap key 完全对齐
+
+#### 流程分组计数修复
+- 根因：act_flow_design 表8条记录 group_id 为 null/空/default，字典无对应项
+- SQL修复：`UPDATE act_flow_design SET group_id = 'other'` 统一归类
+- 前端修复：dashboard 新增 allDesignTotal 变量，"全部流程"不受分组筛选影响
+
+#### 重要踩坑：部署路径
+- ❌ 错误路径：`/var/www/oa/`（之前的多次部署都发到了这里）
+- ✅ 正确路径：`/opt/ruoyi-lowflow/dist/`（Nginx 实际读取的路径）
+- **所有后续前端部署必须 scp 到 `/opt/ruoyi-lowflow/dist/`**
+
 ### 前端3：自定义 vs 标准若依清单
 
 ## 一、完全新增的文件（2个）

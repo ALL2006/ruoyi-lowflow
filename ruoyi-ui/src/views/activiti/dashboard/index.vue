@@ -16,7 +16,7 @@
               >
                 <i class="el-icon-menu"></i>
                 <span class="menu-label">全部流程</span>
-                <span class="menu-count">{{ designTotal }}</span>
+                <span class="menu-count">{{ allDesignTotal }}</span>
               </div>
               <div
                 v-for="group in groupList"
@@ -296,6 +296,7 @@ export default {
       activeGroup: '',
       groupList: [],
       allDesigns: [],
+      allDesignTotal: 0,
 
       // === Tab 2: 流程数据 ===
       stats: {},
@@ -357,18 +358,27 @@ export default {
     },
     getDesignList() {
       this.designLoading = true
+      // 确保 allDesigns 已加载，用于侧边栏计数
+      if (this.allDesigns.length === 0) {
+        listDesign({ pageNum: 1, pageSize: 9999 }).then(res => {
+          this.allDesigns = res.rows || []
+          this.allDesignTotal = res.total || this.allDesigns.length
+        })
+      }
       listDesign(this.designQuery).then(response => {
         this.designList = response.rows
         this.designTotal = response.total
         this.designLoading = false
       })
-      if (this.allDesigns.length === 0) {
-        listDesign({ pageNum: 1, pageSize: 9999 }).then(res => { this.allDesigns = res.rows || [] })
-      }
     },
     handleDesignQuery() { this.designQuery.pageNum = 1; this.getDesignList() },
     resetDesignQuery() { this.resetForm('designQueryForm'); this.activeGroup = ''; this.designQuery.groupId = undefined; this.handleDesignQuery() },
-    handleGroupChange(key) { this.activeGroup = key; this.designQuery.groupId = key || undefined; this.designQuery.pageNum = 1; this.getDesignList() },
+    handleGroupChange(key) {
+      this.activeGroup = key
+      this.designQuery.groupId = key || undefined
+      this.designQuery.pageNum = 1
+      this.getDesignList()
+    },
     handleAddDesign() { this.editId = null; this.modelVisible = true },
     handleEditDesign(row) { this.editId = row.id; this.modelVisible = true },
     handleDeployDesign(row) {
