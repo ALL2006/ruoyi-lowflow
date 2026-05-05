@@ -36,3 +36,11 @@ export function delDesign(id) {
     method: 'delete'
   })
 }
+
+export function cloneFromTemplate(data) {
+  return request({
+    url: '/activiti/design/clone',
+    method: 'post',
+    data: data
+  })
+}

@@ -28,7 +28,7 @@
 
     <!-- Tab内容区 -->
     <div class="tab-content">
-      <div v-show="activeTab === 'basic'" class="tab-pane">
+      <div v-if="activeTab === 'basic'" class="tab-pane">
         <basic-settings
           :modelData="modelData"
           @update="onBasicUpdate"
@@ -37,17 +37,18 @@
           @cancel="goBack"
         />
       </div>
-      <div v-show="activeTab === 'form'" class="tab-pane full-height">
+      <div v-if="activeTab === 'form'" class="tab-pane full-height">
         <form-designer ref="formDesigner" :formJson="modelData.formJson" />
       </div>
-      <div v-show="activeTab === 'flow'" class="tab-pane full-height">
+      <div v-if="activeTab === 'flow'" class="tab-pane full-height">
         <flow-design-tab
+          ref="flowDesignTab"
           :designId="modelData.id"
           @save="onFlowSave"
           @deploy="handlePublish"
         />
       </div>
-      <div v-show="activeTab === 'advanced'" class="tab-pane">
+      <div v-if="activeTab === 'advanced'" class="tab-pane">
         <advanced-settings
           :modelData="modelData"
           @update="onAdvancedUpdate"
@@ -95,7 +96,8 @@ export default {
         titleType: 1,
         titleExpression: '',
         printEnabled: 0,
-        duplicateHandler: 1
+        duplicateHandler: 1,
+        isTemplate: 0
       }
     }
   },
@@ -124,7 +126,8 @@ export default {
           titleType: data.titleType || 1,
           titleExpression: data.titleExpression || '',
           printEnabled: data.printEnabled || 0,
-          duplicateHandler: data.duplicateHandler || 1
+          duplicateHandler: data.duplicateHandler || 1,
+          isTemplate: data.isTemplate || 0
         }
       })
     },
@@ -152,59 +155,79 @@ export default {
         this.modelData.formJson = this.$refs.formDesigner.getFormData()
       }
     },
+    collectProcessData() {
+      const flowRef = this.$refs.flowDesignTab
+      if (flowRef && flowRef.requestProcessData) {
+        return flowRef.requestProcessData()
+      }
+      return Promise.resolve(null)
+    },
     handleSave() {
       this.collectFormData()
-      if (!this.modelData.code) {
-        this.modelData.code = 'flow_' + Date.now()
-      }
-      const data = { ...this.modelData }
-      saveDesign(data).then(res => {
-        if (res.code === 200) {
-          this.$message.success('保存成功')
-          if (!this.modelData.id && res.data) {
-            this.modelData.id = res.data
-          }
-        } else if (res.msg && res.msg.includes('已被其他人修改')) {
-          this.$confirm('数据已被其他人修改，是否刷新加载最新数据？', '保存冲突', {
-            confirmButtonText: '刷新',
-            cancelButtonText: '取消',
-            type: 'warning'
-          }).then(() => {
-            if (this.modelData.id) this.loadModel(this.modelData.id)
-          })
-        } else {
-          this.$message.error(res.msg || '保存失败')
+      this.collectProcessData().then(processJson => {
+        if (processJson) {
+          this.modelData.processJson = processJson
         }
+        if (!this.modelData.code) {
+          this.modelData.code = 'flow_' + Date.now()
+        }
+        const data = { ...this.modelData }
+        saveDesign(data).then(res => {
+          if (res.code === 200) {
+            this.$message.success('保存成功')
+            if (!this.modelData.id && res.data) {
+              this.modelData.id = res.data
+            }
+          } else if (res.msg && res.msg.includes('已被其他人修改')) {
+            this.$confirm('数据已被其他人修改，是否刷新加载最新数据？', '保存冲突', {
+              confirmButtonText: '刷新',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              if (this.modelData.id) this.loadModel(this.modelData.id)
+            })
+          } else {
+            this.$message.error(res.msg || '保存失败')
+          }
+        })
       })
     },
     handlePublish(processJsonFromDeploy) {
       this.collectFormData()
-      if (typeof processJsonFromDeploy === 'string') {
-        this.modelData.processJson = processJsonFromDeploy
-      }
-      if (!this.modelData.processJson) {
-        this.$message.warning('请先在③流程设计中设计流程后再发布')
-        return
-      }
-      if (!this.modelData.code) {
-        this.modelData.code = 'flow_' + Date.now()
-      }
-      const data = { ...this.modelData }
-      saveDesign(data).then(res => {
-        if (res.code === 200) {
-          if (!this.modelData.id && res.data) {
-            this.modelData.id = res.data
-          }
-          deployDesign(this.modelData.id).then(res2 => {
-            if (res2.code === 200) {
-              this.$message.success('发布成功')
-            } else {
-              this.$message.error(res2.msg || '发布失败')
-            }
-          })
-        } else {
-          this.$message.error(res.msg || '保存失败，无法发布')
+      const doPublish = () => {
+        if (typeof processJsonFromDeploy === 'string') {
+          this.modelData.processJson = processJsonFromDeploy
         }
+        if (!this.modelData.processJson) {
+          this.$message.warning('请先在③流程设计中设计流程后再发布')
+          return
+        }
+        if (!this.modelData.code) {
+          this.modelData.code = 'flow_' + Date.now()
+        }
+        const data = { ...this.modelData }
+        saveDesign(data).then(res => {
+          if (res.code === 200) {
+            if (!this.modelData.id && res.data) {
+              this.modelData.id = res.data
+            }
+            deployDesign(this.modelData.id).then(res2 => {
+              if (res2.code === 200) {
+                this.$message.success('发布成功')
+              } else {
+                this.$message.error(res2.msg || '发布失败')
+              }
+            })
+          } else {
+            this.$message.error(res.msg || '保存失败，无法发布')
+          }
+        })
+      }
+      this.collectProcessData().then(processJson => {
+        if (processJson) {
+          this.modelData.processJson = processJson
+        }
+        doPublish()
       })
     }
   }
@@ -213,7 +236,7 @@ export default {
 
 <style scoped>
 .model-create {
-  height: calc(100vh - 110px);
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: #f5f5f5;
@@ -248,6 +271,8 @@ export default {
   border-bottom: 2px solid #e8e8e8;
   padding: 0 20px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 10;
 }
 .tab-item {
   position: relative;
@@ -278,7 +303,9 @@ export default {
 }
 .tab-content {
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
+  min-height: 0;
+  margin-top: 8px;
 }
 .tab-pane {
   padding: 16px;
@@ -286,5 +313,6 @@ export default {
 .tab-pane.full-height {
   height: 100%;
   padding: 0;
+  overflow: hidden;
 }
 </style>

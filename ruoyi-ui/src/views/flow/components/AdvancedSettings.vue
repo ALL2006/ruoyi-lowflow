@@ -58,6 +58,18 @@
         </div>
       </div>
     </div>
+
+    <div class="setting-card">
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>设为模板</span>
+        </div>
+        <div class="setting-content">
+          <el-switch v-model="formData.isTemplate" :active-value="1" :inactive-value="0" @change="onUpdate" />
+          <span class="setting-text">标记为模板后可在设计列表中作为模板使用</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -75,7 +87,8 @@ export default {
         titleType: this.modelData.titleType || 1,
         titleExpression: this.modelData.titleExpression || '',
         printEnabled: this.modelData.printEnabled || 0,
-        duplicateHandler: this.modelData.duplicateHandler || 1
+        duplicateHandler: this.modelData.duplicateHandler || 1,
+        isTemplate: this.modelData.isTemplate || 0
       }
     }
   },
@@ -89,7 +102,8 @@ export default {
           titleType: val.titleType || 1,
           titleExpression: val.titleExpression || '',
           printEnabled: val.printEnabled || 0,
-          duplicateHandler: val.duplicateHandler || 1
+          duplicateHandler: val.duplicateHandler || 1,
+          isTemplate: val.isTemplate || 0
         }
       }
     }

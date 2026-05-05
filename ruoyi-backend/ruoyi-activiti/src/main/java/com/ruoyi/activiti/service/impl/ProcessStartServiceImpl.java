@@ -21,6 +21,8 @@ import com.ruoyi.activiti.service.IActCcRecordService;
 import com.ruoyi.activiti.service.IActWorkflowFormDataService;
 import com.ruoyi.activiti.service.IProcessStartService;
 import com.ruoyi.activiti.service.ISysNotificationService;
+import com.ruoyi.activiti.util.TitleExpressionUtil;
+import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -88,6 +90,7 @@ public class ProcessStartServiceImpl implements IProcessStartService {
     public List<DeployedProcessVO> listDeployableProcesses() {
         ActFlowDesign query = new ActFlowDesign();
         query.setEnable(1);
+        query.setIsTemplate(0);
         List<ActFlowDesign> designs = actFlowDesignMapper.selectActFlowDesignList(query);
 
         List<DeployedProcessVO> result = new ArrayList<>();
@@ -127,7 +130,19 @@ public class ProcessStartServiceImpl implements IProcessStartService {
         }
 
         String businessKey = UUID.randomUUID().toString();
-        String processName = StringUtils.isNotEmpty(dto.getProcessName()) ? dto.getProcessName() : design.getName();
+
+        // 自动标题：title_type=2时解析表达式，否则使用默认逻辑
+        String processName;
+        if (design.getTitleType() != null && design.getTitleType() == 2
+                && StringUtils.isNotEmpty(design.getTitleExpression())) {
+            Map<String, String> titleContext = buildTitleContext(design, dto.getFormData(), businessKey);
+            processName = TitleExpressionUtil.evaluate(design.getTitleExpression(), titleContext);
+            if (StringUtils.isEmpty(processName)) {
+                processName = design.getName();
+            }
+        } else {
+            processName = StringUtils.isNotEmpty(dto.getProcessName()) ? dto.getProcessName() : design.getName();
+        }
 
         Map<String, Object> variables = extractAssigneeVariables(design.getProcessJson());
 
@@ -167,12 +182,17 @@ public class ProcessStartServiceImpl implements IProcessStartService {
 
         // P0-1: 将当前表单快照JSON存入流程变量，后续查看详情时使用快照而非最新formJson
         String formJsonSnapshot = design.getFormJson();
+        String processJsonSnapshot = design.getProcessJson();
         WfFormVersion latestSnapshot = wfFormVersionMapper.selectLatestByDesignId(design.getId());
         if (latestSnapshot != null && StringUtils.isNotEmpty(latestSnapshot.getFormJson())) {
             formJsonSnapshot = latestSnapshot.getFormJson();
         }
+        if (latestSnapshot != null && StringUtils.isNotEmpty(latestSnapshot.getProcessJson())) {
+            processJsonSnapshot = latestSnapshot.getProcessJson();
+        }
         if (stillRunning) {
             try { runtimeService.setVariable(processInstanceId, "_formJsonSnapshot", formJsonSnapshot); } catch (Exception ignored) {}
+            try { runtimeService.setVariable(processInstanceId, "_processJsonSnapshot", processJsonSnapshot); } catch (Exception ignored) {}
         }
 
         saveStartFormData(businessKey, design.getFormJson(), dto.getFormData());
@@ -276,6 +296,48 @@ public class ProcessStartServiceImpl implements IProcessStartService {
                 extractFieldLabels(children, fieldLabelMap);
             }
         }
+    }
+
+    /**
+     * 构建标题表达式的上下文变量
+     */
+    private Map<String, String> buildTitleContext(ActFlowDesign design, Map<String, Object> formData, String businessKey) {
+        Map<String, String> context = new LinkedHashMap<>();
+
+        // 内置变量
+        try {
+            SysUser currentUser = SecurityUtils.getLoginUser().getUser();
+            context.put("发起人", currentUser.getNickName());
+            SysDept dept = currentUser.getDept();
+            context.put("部门", dept != null ? dept.getDeptName() : "");
+        } catch (Exception e) {
+            log.warn("获取用户信息失败: {}", e.getMessage());
+        }
+        context.put("日期", DateUtils.getDate());
+        context.put("流程名", design.getName());
+        context.put("编号", businessKey.length() >= 8 ? businessKey.substring(0, 8) : businessKey);
+
+        // 表单字段变量：label → value
+        if (formData != null && StringUtils.isNotEmpty(design.getFormJson())) {
+            try {
+                Map<String, String> vModelToLabel = new HashMap<>();
+                JSONObject formJson = JSON.parseObject(design.getFormJson());
+                JSONArray drawingList = formJson.getJSONArray("drawingList");
+                if (drawingList != null) {
+                    extractFieldLabels(drawingList, vModelToLabel);
+                }
+                for (Map.Entry<String, String> entry : vModelToLabel.entrySet()) {
+                    Object value = formData.get(entry.getKey());
+                    if (value != null) {
+                        context.put(entry.getValue(), String.valueOf(value));
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("解析表单字段构建标题上下文失败: {}", e.getMessage());
+            }
+        }
+
+        return context;
     }
 
     @Override

@@ -163,4 +163,17 @@ public class FlowDesignController extends BaseController {
     public AjaxResult recentOperationLogs(@RequestParam(value = "limit", defaultValue = "50") int limit) {
         return AjaxResult.success(wfOperationLogMapper.selectRecent(limit));
     }
+
+    // ======== P2: 从模板创建 ========
+
+    @PreAuthorize("@ss.hasPermi('flow:design:save')")
+    @Log(title = "从模板创建流程", businessType = BusinessType.INSERT)
+    @PostMapping("/clone")
+    public AjaxResult cloneFromTemplate(@RequestBody Map<String, Object> params) {
+        Long templateId = Long.valueOf(params.get("templateId").toString());
+        String newName = (String) params.get("newName");
+        String newCode = (String) params.get("newCode");
+        ActFlowDesign clone = actFlowDesignService.cloneFromTemplate(templateId, newName, newCode);
+        return AjaxResult.success("创建成功", clone.getId());
+    }
 }

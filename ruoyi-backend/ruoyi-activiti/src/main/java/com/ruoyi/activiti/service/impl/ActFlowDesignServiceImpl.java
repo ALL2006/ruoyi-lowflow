@@ -180,11 +180,46 @@ public class ActFlowDesignServiceImpl implements IActFlowDesignService {
         snapshot.setDesignId(design.getId());
         snapshot.setVersion(currentVersion);
         snapshot.setFormJson(design.getFormJson());
+        snapshot.setProcessJson(design.getProcessJson());
         snapshot.setCreatedBy(SecurityUtils.getUsername());
         snapshot.setCreatedTime(new Date());
         wfFormVersionMapper.insert(snapshot);
 
         // 不手动改version，Mapper XML 已用 version = version + 1 自动递增
         actFlowDesignMapper.updateActFlowDesign(design);
+    }
+
+    @Override
+    public ActFlowDesign cloneFromTemplate(Long templateId, String newName, String newCode) {
+        ActFlowDesign template = actFlowDesignMapper.selectActFlowDesignById(templateId);
+        if (template == null || template.getIsTemplate() == null || template.getIsTemplate() != 1) {
+            throw new RuntimeException("模板不存在或不是模板");
+        }
+
+        ActFlowDesign clone = new ActFlowDesign();
+        clone.setCode(newCode != null ? newCode : "flow_" + System.currentTimeMillis());
+        clone.setName(newName != null ? newName : template.getName() + " (副本)");
+        clone.setIcon(template.getIcon());
+        clone.setIconColor(template.getIconColor());
+        clone.setGroupId(template.getGroupId());
+        clone.setAdmins(template.getAdmins());
+        clone.setRemark(template.getRemark());
+        clone.setProcessJson(template.getProcessJson());
+        clone.setFormJson(template.getFormJson());
+        clone.setEnable(1);
+        clone.setVersion(1);
+        clone.setSort(0);
+        clone.setIsTemplate(0);
+
+        // 复制高级设置
+        clone.setWithdrawEnabled(template.getWithdrawEnabled());
+        clone.setWithdrawDays(template.getWithdrawDays());
+        clone.setTitleType(template.getTitleType());
+        clone.setTitleExpression(template.getTitleExpression());
+        clone.setPrintEnabled(template.getPrintEnabled());
+        clone.setDuplicateHandler(template.getDuplicateHandler());
+
+        insertActFlowDesign(clone);
+        return clone;
     }
 }

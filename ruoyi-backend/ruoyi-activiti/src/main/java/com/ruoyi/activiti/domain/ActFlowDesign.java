@@ -30,6 +30,7 @@ public class ActFlowDesign extends BaseEntity {
     private String titleExpression;
     private Integer printEnabled;
     private Integer duplicateHandler;
+    private Integer isTemplate;
 
     public Long getId() {
         return id;
@@ -181,5 +182,13 @@ public class ActFlowDesign extends BaseEntity {
 
     public void setDuplicateHandler(Integer duplicateHandler) {
         this.duplicateHandler = duplicateHandler;
+    }
+
+    public Integer getIsTemplate() {
+        return isTemplate;
+    }
+
+    public void setIsTemplate(Integer isTemplate) {
+        this.isTemplate = isTemplate;
     }
 }

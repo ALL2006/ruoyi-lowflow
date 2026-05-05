@@ -17,4 +17,6 @@ public interface IActFlowDesignService {
     int deleteActFlowDesignById(Long id);
 
     void deployFlowDesign(Long id);
+
+    ActFlowDesign cloneFromTemplate(Long templateId, String newName, String newCode);
 }

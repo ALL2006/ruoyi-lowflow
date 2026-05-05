@@ -24,6 +24,7 @@
         <result property="titleExpression"  column="title_expression"/>
         <result property="printEnabled"     column="print_enabled"/>
         <result property="duplicateHandler" column="duplicate_handler"/>
+        <result property="isTemplate"       column="is_template"/>
         <result property="createBy"         column="create_by"/>
         <result property="createTime"       column="create_time"/>
         <result property="updateBy"         column="update_by"/>
@@ -34,7 +35,7 @@
     <sql id="selectActFlowDesignVo">
         select id, code, name, icon, icon_color, process_json, form_json, enable, version, sort,
                group_id, admins, remark, withdraw_enabled, withdraw_days, title_type, title_expression,
-               print_enabled, duplicate_handler, create_by, create_time, update_by, update_time, del_flag
+               print_enabled, duplicate_handler, is_template, create_by, create_time, update_by, update_time, del_flag
         from act_flow_design
     </sql>
 
@@ -57,6 +58,7 @@
             <if test="name != null and name != ''">and name like concat('%', #{name}, '%')</if>
             <if test="enable != null">and enable = #{enable}</if>
             <if test="groupId != null and groupId != ''">and group_id = #{groupId}</if>
+            <if test="isTemplate != null">and is_template = #{isTemplate}</if>
         </where>
         order by sort, create_time desc
     </select>
@@ -82,6 +84,7 @@
             <if test="titleExpression != null">title_expression,</if>
             <if test="printEnabled != null">print_enabled,</if>
             <if test="duplicateHandler != null">duplicate_handler,</if>
+            <if test="isTemplate != null">is_template,</if>
             <if test="createBy != null">create_by,</if>
             <if test="createTime != null">create_time,</if>
         </trim>
@@ -104,6 +107,7 @@
             <if test="titleExpression != null">#{titleExpression},</if>
             <if test="printEnabled != null">#{printEnabled},</if>
             <if test="duplicateHandler != null">#{duplicateHandler},</if>
+            <if test="isTemplate != null">#{isTemplate},</if>
             <if test="createBy != null">#{createBy},</if>
             <if test="createTime != null">#{createTime},</if>
         </trim>
@@ -130,6 +134,7 @@
             <if test="titleExpression != null">title_expression = #{titleExpression},</if>
             <if test="printEnabled != null">print_enabled = #{printEnabled},</if>
             <if test="duplicateHandler != null">duplicate_handler = #{duplicateHandler},</if>
+            <if test="isTemplate != null">is_template = #{isTemplate},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>

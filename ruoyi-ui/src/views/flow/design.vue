@@ -49,6 +49,7 @@
           <el-row :gutter="10" class="mb8">
             <el-col :span="1.5">
               <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd">新增流程</el-button>
+              <el-button type="success" plain icon="el-icon-document-copy" size="mini" @click="handleFromTemplate">从模板创建</el-button>
             </el-col>
             <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
           </el-row>
@@ -84,6 +85,12 @@
               {{ scope.row.enable === 1 ? '启用' : '禁用' }}
             </template>
           </el-table-column>
+          <el-table-column label="类型" align="center" width="80">
+            <template slot-scope="scope">
+              <el-tag v-if="scope.row.isTemplate === 1" size="mini" type="warning">模板</el-tag>
+              <span v-else class="text-muted">—</span>
+            </template>
+          </el-table-column>
           <el-table-column label="分组" align="center" prop="groupId" width="100">
             <template slot-scope="scope">
               <el-tag v-if="scope.row.groupId" size="mini" effect="plain" type="info">{{ scope.row.groupId }}</el-tag>
@@ -110,13 +117,52 @@
             @back="handleModelBack"
           />
         </el-dialog>
+
+        <!-- 从模板创建对话框 -->
+        <el-dialog title="从模板创建流程" :visible.sync="templateDialogVisible" width="650px" append-to-body>
+          <el-table :data="templateList" v-loading="templateLoading" height="350" highlight-current-row
+            @current-change="handleTemplateSelect" style="width: 100%">
+            <el-table-column label="模板名称" align="center" min-width="140">
+              <template slot-scope="scope">
+                <div class="table-name-cell">
+                  <div class="table-icon" :style="{ background: scope.row.iconColor || '#E6A23C' }">
+                    <i :class="getIconClass(scope.row.icon)"></i>
+                  </div>
+                  <span>{{ scope.row.name }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="分组" align="center" prop="groupId" width="100">
+              <template slot-scope="scope">
+                <el-tag v-if="scope.row.groupId" size="mini" effect="plain" type="info">{{ scope.row.groupId }}</el-tag>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="版本" align="center" width="70">
+              <template slot-scope="scope">
+                <span class="version-tag">v{{ scope.row.version || 1 }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="selectedTemplate" style="margin-top: 16px;">
+            <el-form :inline="true" size="small">
+              <el-form-item label="新流程名称">
+                <el-input v-model="newFlowName" placeholder="输入流程名称" style="width: 240px;" />
+              </el-form-item>
+            </el-form>
+          </div>
+          <div slot="footer">
+            <el-button size="small" @click="templateDialogVisible = false">取消</el-button>
+            <el-button type="primary" size="small" :disabled="!selectedTemplate" @click="handleCloneTemplate">确认创建</el-button>
+          </div>
+        </el-dialog>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import { listDesign, deployDesign, delDesign } from '@/api/activiti/flowDesign'
+import { listDesign, deployDesign, delDesign, cloneFromTemplate } from '@/api/activiti/flowDesign'
 import ModelCreate from './model-create.vue'
 
 export default {
@@ -139,7 +185,13 @@ export default {
       editId: null,
       activeGroup: '',
       groupList: [],
-      allDesigns: []
+      allDesigns: [],
+      // 模板相关
+      templateDialogVisible: false,
+      templateList: [],
+      templateLoading: false,
+      selectedTemplate: null,
+      newFlowName: ''
     }
   },
   computed: {
@@ -246,6 +298,38 @@ export default {
       if (!icon) return 'el-icon-document'
       if (icon.startsWith('el-icon-')) return icon
       return 'el-icon-document'
+    },
+    handleFromTemplate() {
+      this.selectedTemplate = null
+      this.newFlowName = ''
+      this.templateDialogVisible = true
+      this.templateLoading = true
+      listDesign({ isTemplate: 1, pageNum: 1, pageSize: 9999 }).then(res => {
+        this.templateList = res.rows || []
+        this.templateLoading = false
+      }).catch(() => {
+        this.templateLoading = false
+      })
+    },
+    handleTemplateSelect(row) {
+      this.selectedTemplate = row
+      this.newFlowName = row ? row.name + ' (副本)' : ''
+    },
+    handleCloneTemplate() {
+      if (!this.selectedTemplate) return
+      cloneFromTemplate({
+        templateId: this.selectedTemplate.id,
+        newName: this.newFlowName || undefined
+      }).then(res => {
+        if (res.code === 200) {
+          this.templateDialogVisible = false
+          this.msgSuccess('创建成功')
+          this.editId = res.data || res.msg
+          this.modelVisible = true
+        } else {
+          this.msgError(res.msg || '创建失败')
+        }
+      })
     }
   }
 }
@@ -413,5 +497,33 @@ export default {
 }
 .btn-danger {
   color: #f56c6c !important;
+}
+
+/* 全屏弹窗：去掉 dialog 自带间距，让内容撑满 */
+>>> .el-dialog.is-fullscreen {
+  margin: 0 !important;
+}
+>>> .el-dialog.is-fullscreen .el-dialog__header {
+  display: none;
+}
+>>> .el-dialog.is-fullscreen .el-dialog__body {
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+</style>
+
+<style>
+/* 全屏弹窗：去掉 dialog 自带间距，让内容撑满 */
+.el-dialog.is-fullscreen {
+  margin: 0 !important;
+}
+.el-dialog.is-fullscreen .el-dialog__header {
+  display: none;
+}
+.el-dialog.is-fullscreen .el-dialog__body {
+  padding: 0 !important;
+  height: 100vh;
+  overflow: hidden;
 }
 </style>

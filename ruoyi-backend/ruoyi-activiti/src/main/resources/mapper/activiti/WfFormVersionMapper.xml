@@ -5,18 +5,18 @@
 <mapper namespace="com.ruoyi.activiti.mapper.WfFormVersionMapper">
 
     <insert id="insert" parameterType="com.ruoyi.activiti.domain.WfFormVersion" useGeneratedKeys="true" keyProperty="id">
-        insert into wf_form_version (design_id, version, form_json, created_by, created_time)
-        values (#{designId}, #{version}, #{formJson}, #{createdBy}, #{createdTime})
+        insert into wf_form_version (design_id, version, form_json, process_json, created_by, created_time)
+        values (#{designId}, #{version}, #{formJson}, #{processJson}, #{createdBy}, #{createdTime})
     </insert>
 
     <select id="selectByDesignIdAndVersion" resultType="com.ruoyi.activiti.domain.WfFormVersion">
-        select id, design_id, version, form_json, created_by, created_time
+        select id, design_id, version, form_json, process_json, created_by, created_time
         from wf_form_version
         where design_id = #{designId} and version = #{version}
     </select>
 
     <select id="selectLatestByDesignId" resultType="com.ruoyi.activiti.domain.WfFormVersion">
-        select id, design_id, version, form_json, created_by, created_time
+        select id, design_id, version, form_json, process_json, created_by, created_time
         from wf_form_version
         where design_id = #{designId}
         order by version desc
